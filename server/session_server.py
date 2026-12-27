@@ -34,6 +34,7 @@ import repeater_service
 import traffic_store
 import service_manager
 import settings_service
+import shell_service
 
 ROOT = resource_root()
 DIST = ROOT / "dist"
@@ -377,6 +378,14 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/services":
             self._send_json({"services": service_manager.manager.services()})
+            return
+        if path == "/api/shells":
+            self._send_json({"shells": shell_service.list_shells()})
+            return
+        if path == "/api/shells/output":
+            sid = self._int(query, "id", 0, 0, 10_000_000)
+            chars = self._int(query, "chars", 50_000, 1, 500_000)
+            self._send_json(shell_service.drain_output(sid, chars))
             return
         if path == "/api/hashcat/modes":
             db_path = ROOT / "vendor" / "elwand" / "src" / "data" / "hashcat.dbs"
@@ -796,6 +805,48 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Missing service key.")
             result = service_manager.manager.toggle(key, enable)
             self._send_json(result)
+            return
+        if path == "/api/shells/send":
+            try:
+                sid = int(body.get("id") or 0)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("Invalid shell id.") from exc
+            if not sid:
+                raise ValueError("Missing shell id.")
+            mode = str(body.get("mode") or "command")
+            data = body.get("data")
+            self._send_json(
+                shell_service.send(
+                    sid,
+                    "" if data is None else str(data),
+                    mode,
+                    rows=body.get("rows"),
+                    cols=body.get("cols"),
+                )
+            )
+            return
+        if path == "/api/shells/agent":
+            try:
+                sid = int(body.get("id") or 0)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("Invalid shell id.") from exc
+            if not sid:
+                raise ValueError("Missing shell id.")
+            enabled = body.get("enabled")
+            self._send_json(
+                shell_service.set_agent_access(
+                    sid, None if enabled is None else bool(enabled)
+                )
+            )
+            return
+        if path == "/api/shells/close":
+            try:
+                sid = int(body.get("id") or 0)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("Invalid shell id.") from exc
+            if not sid:
+                raise ValueError("Missing shell id.")
+            self._send_json(shell_service.close(sid))
             return
         if path == "/api/requests/send":
             session_id = str(body.get("session") or self.store.active_id() or "")

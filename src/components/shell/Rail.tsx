@@ -11,6 +11,7 @@ import {
   Settings,
   Share2,
   Server,
+  TerminalSquare,
   Wifi,
   Wrench,
 } from 'lucide-react';
@@ -20,7 +21,7 @@ const WORKSPACES: {
   id: WorkspaceId;
   label: string;
   icon: typeof Bot;
-  hotkey: string;
+  hotkey?: string;
 }[] = [
   { id: 'sessions', label: 'Sessions', icon: History, hotkey: '0' },
   { id: 'agent', label: 'Agent', icon: Bot, hotkey: '1' },
@@ -28,7 +29,8 @@ const WORKSPACES: {
   { id: 'graph', label: 'Graph', icon: Share2, hotkey: '3' },
   { id: 'inventory', label: 'Inventory', icon: Boxes, hotkey: '4' },
   { id: 'files', label: 'Files', icon: FolderTree, hotkey: '5' },
-  { id: 'reports', label: 'Reports', icon: FileText, hotkey: '6' },
+  { id: 'reports', label: 'Reports', icon: FileText },
+  { id: 'shells', label: 'Shells', icon: TerminalSquare, hotkey: '6' },
   { id: 'tools', label: 'Tools', icon: Wrench, hotkey: '7' },
   { id: 'wifi', label: 'Wifi', icon: Wifi, hotkey: '8' },
   { id: 'services', label: 'Process & Services', icon: Server, hotkey: '9' },
@@ -62,7 +64,10 @@ export function Rail({
         >
           <Icon size={18} strokeWidth={1.6} />
           <span className="rail__tip">
-            {label} <span style={{ color: 'var(--text-muted)' }}>· {hotkey}</span>
+            {label}
+            {hotkey ? (
+              <span style={{ color: 'var(--text-muted)' }}> · {hotkey}</span>
+            ) : null}
           </span>
         </button>
       ))}

@@ -854,6 +854,33 @@ class HeadlessContext:
         except Exception:
             return False
 
+    # The original `listener` agent tool calls the App console handlers
+    # `_cmd_start` / `_cmd_stop` with the service name.
+    @staticmethod
+    def _toggle_service(args, enable: bool) -> None:
+        from service_manager import manager
+
+        keys = {
+            "shells-listener": "revershell",
+            "revershell": "revershell",
+            "mdns-listener": "mdns",
+            "mdns": "mdns",
+        }
+        for name in args or []:
+            key = keys.get(str(name).strip().lower())
+            if not key:
+                continue
+            try:
+                manager.toggle(key, enable)
+            except Exception:
+                pass
+
+    def _cmd_start(self, args):
+        self._toggle_service(args, True)
+
+    def _cmd_stop(self, args):
+        self._toggle_service(args, False)
+
 
 class AgentState:
     def __init__(self, listeners=None):

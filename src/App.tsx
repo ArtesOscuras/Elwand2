@@ -1297,11 +1297,7 @@ export default function App() {
                   }}
                 />
               ) : workspace === 'shells' ? (
-                <ShellsWorkspace
-                  entities={bundle.entities}
-                  selectedId={selectedId}
-                  onSelect={setSelectedId}
-                />
+                <ShellsWorkspace />
               ) : workspace === 'skills' ? (
                 <SkillsWorkspace />
               ) : workspace === 'services' ? (
