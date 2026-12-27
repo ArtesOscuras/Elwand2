@@ -61,7 +61,7 @@ npm ci && npm run build
 python3.12 -m venv .venv-build   # see packaging/build_deb.sh for .deb packaging
 ```
 
-Debian packaging (PyInstaller onedir + `dpkg-deb`) lives in `packaging/build_deb.sh`; `packaging/build_macos.sh` and `packaging/elwand2_macos.spec` are the macOS equivalent.
+Debian packaging (PyInstaller onedir + `dpkg-deb`) lives in `packaging/build_deb.sh`; `packaging/build_macos.sh` and `packaging/elwand2_macos.spec` are the macOS equivalent. The Linux icon set (`packaging/icons/hicolor/`) is generated with Pillow from `packaging/elwand2-logo.png` whenever the logo changes.
 
 ## Layout
 

@@ -87,6 +87,41 @@ if [ "$SKIP_FRONTEND" = "0" ]; then
 fi
 [ -f "$ROOT_DIR/dist/index.html" ] || die "dist/index.html missing; build the frontend first."
 
+# ── Icon ─────────────────────────────────────────────────────────────────
+# Generated from packaging/elwand2-logo.png (Pillow in the build venv);
+# regenerated whenever the logo is newer than the icons or any size is missing.
+ICONS_DIR="$ROOT_DIR/packaging/icons/hicolor"
+LOGO="$ROOT_DIR/packaging/elwand2-logo.png"
+ICON_SIZES="16 20 22 24 32 36 40 48 64 72 96 128 192 256 512"
+ICONS_STALE=0
+if [ -f "$LOGO" ]; then
+  for size in $ICON_SIZES; do
+    icon="$ICONS_DIR/${size}x${size}/apps/elwand2.png"
+    if [ ! -f "$icon" ] || [ "$LOGO" -nt "$icon" ]; then
+      ICONS_STALE=1
+      break
+    fi
+  done
+fi
+if [ "$ICONS_STALE" = "1" ]; then
+  log "Generating app icons from packaging/elwand2-logo.png"
+  "$VENV/bin/python" - "$LOGO" "$ICONS_DIR" <<'PY'
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+logo = Path(sys.argv[1])
+out = Path(sys.argv[2])
+sizes = (16, 20, 22, 24, 32, 36, 40, 48, 64, 72, 96, 128, 192, 256, 512)
+image = Image.open(logo).convert("RGBA")
+for size in sizes:
+    target = out / f"{size}x{size}" / "apps" / "elwand2.png"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    image.resize((size, size), Image.LANCZOS).save(target, optimize=True)
+PY
+fi
+
 log "Building frozen mitmdump"
 rm -rf "$BUILD_DIR/mitmdump" "$BUILD_DIR/mitmdump-work" "$BUILD_DIR/mitmdump-spec"
 "$PYI" --noconfirm --clean --onefile --name mitmdump \

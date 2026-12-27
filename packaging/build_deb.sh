@@ -16,17 +16,26 @@ if [ ! -x "$APP_DIR/elwand2" ]; then
   exit 1
 fi
 
+ICONS_DIR="$ROOT_DIR/packaging/icons/hicolor"
+if [ ! -f "$ICONS_DIR/512x512/apps/elwand2.png" ]; then
+  echo "Missing Linux app icons in $ICONS_DIR (run packaging/build_linux.sh)" >&2
+  exit 1
+fi
+
 rm -rf "$ROOT"
 mkdir -p "$ROOT/DEBIAN" "$ROOT/opt/elwand2" "$ROOT/usr/bin" \
-  "$ROOT/usr/share/applications" "$ROOT/usr/share/icons/hicolor/scalable/apps" \
+  "$ROOT/usr/share/applications" "$ROOT/usr/share/icons/hicolor" \
   "$ROOT/usr/share/doc/elwand2" "$OUT_DIR"
 
 cp -a "$APP_DIR/." "$ROOT/opt/elwand2/"
 ln -s /opt/elwand2/elwand2 "$ROOT/usr/bin/elwand2"
 install -m 644 "$ROOT_DIR/packaging/elwand2.desktop" \
   "$ROOT/usr/share/applications/elwand2.desktop"
-install -m 644 "$ROOT_DIR/packaging/elwand2.svg" \
-  "$ROOT/usr/share/icons/hicolor/scalable/apps/elwand2.svg"
+for icon in "$ICONS_DIR"/*/apps/elwand2.png; do
+  [ -f "$icon" ] || continue
+  rel=${icon#"$ICONS_DIR"/}
+  install -D -m 644 "$icon" "$ROOT/usr/share/icons/hicolor/$rel"
+done
 install -m 644 "$ROOT_DIR/README.md" "$ROOT/usr/share/doc/elwand2/README.md"
 
 cat > "$ROOT/DEBIAN/control" <<EOF
