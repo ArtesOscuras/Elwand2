@@ -86,6 +86,10 @@ const SCHEME_KEY = 'nice-elwand-scheme';
 const TEXT_SCALE_KEY = 'nice-elwand-text-scale';
 const GRAPH_HIDDEN_STATUS_KEY = 'nice-elwand-graph-hidden-status-v2';
 const GRAPH_HIDDEN_SIZE_KEY = 'nice-elwand-graph-hidden-size-v1';
+const INSPECTOR_OPEN_KEY = 'nice-elwand-inspector-open';
+const TERMINAL_OPEN_KEY = 'nice-elwand-terminal-open';
+const INSPECTOR_WIDTH_KEY = 'nice-elwand-inspector-width';
+const TERMINAL_HEIGHT_KEY = 'nice-elwand-terminal-height';
 const TEXT_SCALE_MIN = 0.85;
 const TEXT_SCALE_MAX = 1.4;
 const TEXT_SCALE_STEP = 0.05;
@@ -112,6 +116,40 @@ function clampTextScale(value: number): number {
 function schemeFromStorage(): SchemeId {
   const stored = window.localStorage.getItem(SCHEME_KEY);
   return stored === 'light' ? 'light' : 'dark';
+}
+
+function boolFromStorage(key: string, fallback: boolean): boolean {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (raw === '1' || raw === 'true') return true;
+    if (raw === '0' || raw === 'false') return false;
+  } catch {
+    // localStorage may be unavailable.
+  }
+  return fallback;
+}
+
+function numberFromStorage(
+  key: string,
+  fallback: number,
+  minimum: number,
+  maximum: number,
+): number {
+  try {
+    const raw = window.localStorage.getItem(key);
+    const value = raw ? Number(raw) : NaN;
+    if (Number.isFinite(value)) {
+      return Math.min(maximum, Math.max(minimum, value));
+    }
+  } catch {
+    // localStorage may be unavailable.
+  }
+  return fallback;
+}
+
+function terminalHeightFromStorage(): number {
+  const height = numberFromStorage(TERMINAL_HEIGHT_KEY, 224, 130, 620);
+  return Math.min(height, Math.max(130, Math.floor(window.innerHeight * 0.7)));
 }
 
 function hiddenStatusFromStorage(): number[] {
@@ -235,10 +273,18 @@ export default function App() {
   const [pendingTool, setPendingTool] = useState<string | null>(null);
   const [pendingToolTab, setPendingToolTab] = useState<string | null>(null);
   const [selectedReportId, setSelectedReportId] = useState('');
-  const [inspectorOpen, setInspectorOpen] = useState(true);
-  const [inspectorWidth, setInspectorWidth] = useState(260);
-  const [terminalOpen, setTerminalOpen] = useState(true);
-  const [terminalHeight, setTerminalHeight] = useState(224);
+  const [inspectorOpen, setInspectorOpen] = useState(() =>
+    boolFromStorage(INSPECTOR_OPEN_KEY, true),
+  );
+  const [inspectorWidth, setInspectorWidth] = useState(() =>
+    numberFromStorage(INSPECTOR_WIDTH_KEY, 260, 260, 560),
+  );
+  const [terminalOpen, setTerminalOpen] = useState(() =>
+    boolFromStorage(TERMINAL_OPEN_KEY, true),
+  );
+  const [terminalHeight, setTerminalHeight] = useState(
+    terminalHeightFromStorage,
+  );
   const [agentGraphOpen, setAgentGraphOpen] = useState(true);
   const [agentEndpointFocus, setAgentEndpointFocus] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -442,6 +488,22 @@ export default function App() {
   useEffect(() => {
     window.localStorage.setItem(GRAPH_HIDDEN_SIZE_KEY, hiddenSizeRange);
   }, [hiddenSizeRange]);
+
+  useEffect(() => {
+    window.localStorage.setItem(INSPECTOR_OPEN_KEY, inspectorOpen ? '1' : '0');
+  }, [inspectorOpen]);
+
+  useEffect(() => {
+    window.localStorage.setItem(TERMINAL_OPEN_KEY, terminalOpen ? '1' : '0');
+  }, [terminalOpen]);
+
+  useEffect(() => {
+    window.localStorage.setItem(INSPECTOR_WIDTH_KEY, String(inspectorWidth));
+  }, [inspectorWidth]);
+
+  useEffect(() => {
+    window.localStorage.setItem(TERMINAL_HEIGHT_KEY, String(terminalHeight));
+  }, [terminalHeight]);
 
   useEffect(() => {
     if (window.location.hash.replace('#', '') !== workspace) {

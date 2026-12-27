@@ -19,6 +19,8 @@ Local-first security workbench with a React interface, Python backend, and the E
 4. Open it. The interface opens in its own native macOS window (WKWebView) with Elwand's icon and name; closing that window stops the server and the app. A Chromium-based browser (Google Chrome, Chromium, Brave, Microsoft Edge, Vivaldi, or Opera) is still required for the agent's browser tools.
 5. Data is stored in `~/.local/share/elwand` (the same path as Elwand 1). To use another path: `ELWAND_HOME=/path`. `ELWAND_BROWSER="/path/to/binary"` forces the UI to open in a specific browser instead of the native window.
 
+The UI is served on `127.0.0.1:8010` when that port is free (a random free port is used otherwise), so UI preferences kept by the webview (text scale, theme, terminal/inspector state) survive restarts; `ELWAND_UI_PORT` overrides the port. The same applies to the Linux build.
+
 The build is **arm64** only (Apple Silicon). It requires macOS 14 or later.
 
 ### Build from source

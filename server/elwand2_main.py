@@ -62,10 +62,24 @@ def _app_home() -> Path:
     return home
 
 
+DEFAULT_UI_PORT = 8010
+
+
 def _free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.bind(("127.0.0.1", 0))
         return int(sock.getsockname()[1])
+
+
+def _port_available(port: int) -> bool:
+    """Check whether a fixed port can be bound now (like HTTPServer does)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind(("127.0.0.1", port))
+        return True
+    except OSError:
+        return False
 
 
 def _find_browser() -> str | None:
@@ -248,7 +262,15 @@ def run_launcher() -> int:
     no_browser = os.environ.get("ELWAND_NO_BROWSER") == "1"
     port_raw = os.environ.get("ELWAND_UI_PORT", "").strip()
     try:
-        port = int(port_raw) if port_raw else _free_port()
+        if port_raw:
+            port = int(port_raw)
+        elif _port_available(DEFAULT_UI_PORT):
+            # Stable origin so the webview's localStorage (UI preferences:
+            # text scale, theme, terminal/inspector state, ...) survives
+            # restarts instead of getting a fresh origin per random port.
+            port = DEFAULT_UI_PORT
+        else:
+            port = _free_port()
     except ValueError:
         port = _free_port()
     token = secrets.token_urlsafe(24)
@@ -377,7 +399,7 @@ def main() -> int:
             "  ELWAND_HOME        Data directory (default ~/.local/share/elwand)\n"
             "  ELWAND_BROWSER     Browser binary override\n"
             "  ELWAND_NO_BROWSER  Set to 1 to run the local server only\n"
-            "  ELWAND_UI_PORT     Fixed local UI port (optional)\n"
+            "  ELWAND_UI_PORT     Fixed local UI port (default: 8010 when free)\n"
         )
         return 0
     return run_launcher()
