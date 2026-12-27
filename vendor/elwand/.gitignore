@@ -28,7 +28,7 @@ src/logs/
 databases/
 wfuzz/
 
-# Datos runtime (pipx / dev)
+# Runtime data (pipx / dev)
 .elwand/
 chrome_profile/
 evidence/
@@ -44,7 +44,7 @@ aircrack-ng/
 src/lst/rockyou.txt
 
 # User docs
-Documentacion_de_tkinter.txt
+Tkinter_documentation.txt
 
 # Local research notes (big-pickle free-tier detection)
 big-pickle.md

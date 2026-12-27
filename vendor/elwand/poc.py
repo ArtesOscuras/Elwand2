@@ -24,7 +24,7 @@ def get_models():
 
 
 def show_models(models):
-    print("\nModelos disponibles:\n")
+    print("\nAvailable models:\n")
 
     for i, model in enumerate(models, 1):
         print(f"  {i:2}. {model}")
@@ -33,15 +33,15 @@ def show_models(models):
 
 
 def chat(model):
-    print(f"\nModelo: {model}")
-    print("Escribe 'exit' o 'quit' para salir.")
+    print(f"\nModel: {model}")
+    print("Type 'exit' or 'quit' to leave.")
     print("-" * 60)
 
     messages = []
 
     while True:
         try:
-            user_input = input("\nTú: ").strip()
+            user_input = input("\nYou: ").strip()
 
             if not user_input:
                 continue
@@ -77,7 +77,7 @@ def chat(model):
                 messages.pop()
                 continue
 
-            print("\nIA: ", end="", flush=True)
+            print("\nAI: ", end="", flush=True)
 
             assistant_text = ""
 
@@ -123,7 +123,7 @@ def chat(model):
             break
 
         except requests.RequestException as e:
-            print(f"\nError de conexión: {e}\n")
+            print(f"\nConnection error: {e}\n")
 
         except Exception as e:
             print(f"\nError: {e}\n")
@@ -135,23 +135,23 @@ def main():
         models = get_models()
 
     except requests.RequestException as e:
-        print(f"Error obteniendo los modelos: {e}")
+        print(f"Error fetching models: {e}")
         sys.exit(1)
 
-    # Sin argumento: mostrar modelos gratuitos + Big Pickle
+    # No arguments: show free models + Big Pickle
     if len(sys.argv) == 1:
         show_models(models)
 
-        print("Uso:")
-        print("  python opencode_chat.py <modelo>")
+        print("Usage:")
+        print("  python opencode_chat.py <model>")
         print()
-        print("Ejemplo:")
+        print("Example:")
         print("  python opencode_chat.py big-pickle")
 
         return
 
-    # Con argumento:
-    # NO comprobamos si existe ni si es gratuito.
+    # With an argument:
+    # We do NOT check whether it exists or is free.
     model = sys.argv[1]
 
     chat(model)

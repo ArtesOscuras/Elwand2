@@ -356,7 +356,7 @@ def process_file_user(file_name, output_file_name):
             for line_ in file_:
                 line_ = line_.strip()
                 if not line_:
-                    continue  # Omitir líneas vacías
+                    continue  # Skip empty lines
                 combinations = generate_usernames(line_)
                 for element in combinations:
                     print(element)

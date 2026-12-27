@@ -61,7 +61,7 @@ SUMMARY_TEMPLATE = """Output exactly the Markdown structure inside <template> an
 - [list websearch queries and what was found, or "(none)"]
 
 ## Cache Files Available
-- [list caché filenames from the context below if a cache/ listing is provided, or "(none)"]
+- [list cache filenames from the context below if a cache/ listing is provided, or "(none)"]
 
 ## Next Steps
 - [ordered next actions or "(none)"]

@@ -1,74 +1,74 @@
 # Elwand 2.0
 
-> 🚧 **En construcción / Under construction** — Elwand 2.0 está en desarrollo activo. El código y la documentación se irán completando aquí.
+> 🚧 **Under construction** — Elwand 2.0 is under active development. The code and documentation will be filled in here as work progresses.
 
-Workbench de seguridad local-first con interfaz React, backend Python y el motor Elwand (agente, inventario, navegador y proxy de tráfico con grabación).
+Local-first security workbench with a React interface, Python backend, and the Elwand engine (agent, inventory, browser, and recording traffic proxy).
 
 ## macOS (Apple Silicon)
 
-### Instalar desde el release
+### Install from the release
 
-1. Descarga `Elwand2-<versión>-macOS-arm64.dmg` y ábrelo.
-2. Arrastra **Elwand 2** a la carpeta **Aplicaciones**.
-3. La build **no está firmada ni notarizada** por Apple, así que la primera vez macOS la bloqueará:
-   - **Ajustes del Sistema → Privacidad y seguridad**, baja hasta el aviso de *Elwand 2* y pulsa **Abrir igualmente**; o
-   - en Terminal:
+1. Download `Elwand2-<version>-macOS-arm64.dmg` and open it.
+2. Drag **Elwand 2** into the **Applications** folder.
+3. The build is **not signed or notarized** by Apple, so macOS will block it the first time:
+   - **System Settings → Privacy & Security**, scroll down to the *Elwand 2* notice and click **Open Anyway**; or
+   - in Terminal:
      ```bash
      xattr -dr com.apple.quarantine "/Applications/Elwand 2.app"
      ```
-4. Ábrela. Necesita un navegador basado en Chromium instalado (Google Chrome, Chromium, Brave, Microsoft Edge, Vivaldi u Opera). El lanzador lo detecta en `/Applications` y abre la interfaz en una ventana dedicada; al cerrar esa ventana se detiene el servidor y la app.
-5. Los datos se guardan en `~/.local/share/elwand` (la misma ruta que Elwand 1). Para usar otra ruta: `ELWAND_HOME=/ruta`. Con `ELWAND_BROWSER="/ruta/al/binario"` se fuerza un navegador concreto.
+4. Open it. It requires a Chromium-based browser installed (Google Chrome, Chromium, Brave, Microsoft Edge, Vivaldi, or Opera). The launcher detects it in `/Applications` and opens the interface in a dedicated window; closing that window stops the server and the app.
+5. Data is stored in `~/.local/share/elwand` (the same path as Elwand 1). To use another path: `ELWAND_HOME=/path`. `ELWAND_BROWSER="/path/to/binary"` forces a specific browser.
 
-La build es solo para **arm64** (Apple Silicon). Requiere macOS 14 o superior.
+The build is **arm64** only (Apple Silicon). It requires macOS 14 or later.
 
-### Compilar desde el código
+### Build from source
 
-Requisitos: macOS con Command Line Tools (Xcode), Node.js 20+, Python 3.11+ (Homebrew `python@3.13` recomendado) y, opcionalmente, `rsvg-convert` + `iconutil` para regenerar el icono.
+Requirements: macOS with Command Line Tools (Xcode), Node.js 20+, Python 3.11+ (Homebrew `python@3.13` recommended), and optionally `rsvg-convert` + `iconutil` to regenerate the icon.
 
 ```bash
 ./packaging/build_macos.sh
 ```
 
-El script crea `.venv-build`, instala las dependencias de la app y del proxy, compila el frontend, congela `mitmdump` y el servidor con PyInstaller, firma ad-hoc el `.app`, y genera:
+The script creates `.venv-build`, installs the app and proxy dependencies, builds the frontend, freezes `mitmdump` and the server with PyInstaller, ad-hoc signs the `.app`, and generates:
 
 ```
 dist-macos/Elwand 2.app
-dist-macos/Elwand2-<versión>-macOS-arm64.dmg
+dist-macos/Elwand2-<version>-macOS-arm64.dmg
 dist-macos/SHA256SUMS
 ```
 
-Para saltar el rebuild del frontend: `./packaging/build_macos.sh --skip-frontend`.
+To skip the frontend rebuild: `./packaging/build_macos.sh --skip-frontend`.
 
-### Desarrollo
+### Development
 
 ```bash
 python3.13 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-./proxy/setup.sh            # crea .venv-proxy con mitmproxy (Python >= 3.12)
+./proxy/setup.sh            # creates .venv-proxy with mitmproxy (Python >= 3.12)
 
 npm ci
-npm run dev                 # Vite en http://localhost:5199 (proxy /api -> :8010)
-npm run api                 # API en 127.0.0.1:8010 (usa .venv automáticamente)
+npm run dev                 # Vite at http://localhost:5199 (proxy /api -> :8010)
+npm run api                 # API at 127.0.0.1:8010 (uses .venv automatically)
 ```
 
-`server/run_server.sh` detecta el intérprete en este orden: `ELWAND_PYTHON`, `.venv`/`.venv-build` del repo, el venv de pipx de Elwand (Linux u macOS) y `python3.13/3.12/3.11` del `PATH`. `proxy/setup.sh` exige Python >= 3.12 (mitmproxy 12) y salta el `python3` 3.9 del sistema en macOS.
+`server/run_server.sh` detects the interpreter in this order: `ELWAND_PYTHON`, the repo's `.venv`/`.venv-build`, Elwand's pipx venv (Linux or macOS), and `python3.13/3.12/3.11` from `PATH`. `proxy/setup.sh` requires Python >= 3.12 (mitmproxy 12) and skips the system `python3` 3.9 on macOS.
 
 ## Linux
 
 ```bash
 ./proxy/setup.sh
 npm ci && npm run build
-python3.12 -m venv .venv-build   # ver packaging/build_deb.sh para el empaquetado .deb
+python3.12 -m venv .venv-build   # see packaging/build_deb.sh for .deb packaging
 ```
 
-El empaquetado Debian (PyInstaller onedir + `dpkg-deb`) vive en `packaging/build_deb.sh`; `packaging/build_macos.sh` y `packaging/elwand2_macos.spec` son el equivalente para macOS.
+Debian packaging (PyInstaller onedir + `dpkg-deb`) lives in `packaging/build_deb.sh`; `packaging/build_macos.sh` and `packaging/elwand2_macos.spec` are the macOS equivalent.
 
-## Estructura
+## Layout
 
-- `server/` — servidor HTTP/SSE local (`session_server.py`), servicios de agente/consola/herramientas y el lanzador (`elwand2_main.py`).
-- `src/` — frontend React + Vite.
-- `proxy/` — addon de mitmproxy que registra el tráfico y entrada congelable de `mitmdump`.
-- `vendor/elwand/` — motor Elwand 1 (snapshot; ver `vendor/elwand/VENDOR.md`).
-- `packaging/` — empaquetado Linux/macOS, iconos y `.desktop`.
+- `server/` — local HTTP/SSE server (`session_server.py`), agent/console/tool services, and the launcher (`elwand2_main.py`).
+- `src/` — React + Vite frontend.
+- `proxy/` — mitmproxy addon that records traffic and the freezeable entry point for `mitmdump`.
+- `vendor/elwand/` — Elwand 1 engine (snapshot; see `vendor/elwand/VENDOR.md`).
+- `packaging/` — Linux/macOS packaging, icons, and `.desktop`.
 
-> Elwand está pensado exclusivamente para pruebas de seguridad autorizadas.
+> Elwand is intended exclusively for authorized security testing.
