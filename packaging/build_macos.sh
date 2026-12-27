@@ -95,19 +95,33 @@ fi
 [ -f "$ROOT_DIR/dist/index.html" ] || die "dist/index.html missing; build the frontend first."
 
 # ── Icon ─────────────────────────────────────────────────────────────────
+# Generated from packaging/elwand2-logo.png (Pillow in the build venv +
+# macOS iconutil); regenerated whenever the logo is newer than the .icns.
 ICON="$ROOT_DIR/packaging/elwand2.icns"
-if [ ! -f "$ICON" ] && command -v rsvg-convert >/dev/null 2>&1; then
-  log "Generating app icon"
+LOGO="$ROOT_DIR/packaging/elwand2-logo.png"
+if [ -f "$LOGO" ] && { [ ! -f "$ICON" ] || [ "$LOGO" -nt "$ICON" ]; }; then
+  log "Generating app icon from packaging/elwand2-logo.png"
   ICONSET="$BUILD_DIR/icon.iconset"
   rm -rf "$ICONSET" && mkdir -p "$ICONSET"
-  for spec in "16 16x16" "32 16x16@2x" "32 32x32" "64 32x32@2x" \
-              "128 128x128" "256 128x128@2x" "256 256x256" "512 256x256@2x" \
-              "512 512x512" "1024 512x512@2x"; do
-    size=${spec%% *}
-    name=${spec#* }
-    rsvg-convert -w "$size" -h "$size" "$ROOT_DIR/packaging/elwand2.svg" \
-      -o "$ICONSET/icon_$name.png"
-  done
+  "$VENV/bin/python" - "$LOGO" "$ICONSET" <<'PY'
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+logo = Path(sys.argv[1])
+out = Path(sys.argv[2])
+image = Image.open(logo).convert("RGBA")
+sizes = {
+    "16x16": 16, "16x16@2x": 32,
+    "32x32": 32, "32x32@2x": 64,
+    "128x128": 128, "128x128@2x": 256,
+    "256x256": 256, "256x256@2x": 512,
+    "512x512": 512, "512x512@2x": 1024,
+}
+for name, size in sizes.items():
+    image.resize((size, size), Image.LANCZOS).save(out / f"icon_{name}.png")
+PY
   iconutil -c icns "$ICONSET" -o "$ICON"
 fi
 

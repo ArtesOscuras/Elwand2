@@ -10,7 +10,7 @@ Build from the repository root (see packaging/build_macos.sh):
 Expected inputs (prepared by the build script):
     dist/                               frontend production build (npm run build)
     build/macos/mitmdump/mitmdump       frozen mitmdump (proxy/mitmdump_entry.py)
-    packaging/elwand2.icns              app icon
+    packaging/elwand2.icns              app icon (built from packaging/elwand2-logo.png)
 """
 
 import os

@@ -23,7 +23,7 @@ The build is **arm64** only (Apple Silicon). It requires macOS 14 or later.
 
 ### Build from source
 
-Requirements: macOS with Command Line Tools (Xcode), Node.js 20+, Python 3.11+ (Homebrew `python@3.13` recommended), and optionally `rsvg-convert` + `iconutil` to regenerate the icon.
+Requirements: macOS with Command Line Tools (Xcode), Node.js 20+ and Python 3.11+ (Homebrew `python@3.13` recommended). The app icon is generated with Pillow + `iconutil` from `packaging/elwand2-logo.png` whenever the logo changes.
 
 ```bash
 ./packaging/build_macos.sh
