@@ -20,7 +20,7 @@ from pathlib import Path
 from runtime_paths import resource_root
 
 APP_NAME = "Elwand 2.0"
-APP_VERSION = "0.1.3"
+APP_VERSION = "0.1.4"
 
 BROWSER_CANDIDATES = (
     "google-chrome",

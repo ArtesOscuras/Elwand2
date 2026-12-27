@@ -6,7 +6,7 @@ set -euo pipefail
 
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 APP_DIR=${1:-"$ROOT_DIR/dist-linux/elwand2"}
-VERSION_DEB=${VERSION_DEB:-0.1.3}
+VERSION_DEB=${VERSION_DEB:-0.1.4}
 OUT_DIR=${OUT_DIR:-"$ROOT_DIR/dist-linux"}
 ROOT=${DEB_ROOT:-"$ROOT_DIR/.deb-build/root"}
 ALLOC=$(du -sk "$APP_DIR" | awk '{print $1}')
