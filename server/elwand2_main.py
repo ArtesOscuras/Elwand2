@@ -230,6 +230,17 @@ def run_launcher() -> int:
         fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         os.close(lock_fd)
+        if (
+            sys.platform == "darwin"
+            and getattr(sys, "frozen", False)
+            and not os.environ.get("ELWAND_BROWSER", "").strip()
+        ):
+            # The native window belongs to this bundle: activate the running
+            # instance instead of opening the UI in a browser tab.
+            bundle = Path(sys.executable).resolve().parents[2]
+            if bundle.suffix == ".app" and bundle.is_dir():
+                subprocess.run(["open", "-a", str(bundle)], check=False)
+                return 0
         if _launch_existing(home):
             return 0
         return 1
@@ -302,6 +313,25 @@ def run_launcher() -> int:
             except KeyboardInterrupt:
                 return 0
             return int(server.returncode or 0)
+        if (
+            sys.platform == "darwin"
+            and not os.environ.get("ELWAND_BROWSER", "").strip()
+        ):
+            # Native WKWebView window: the app keeps its own icon and name in
+            # the Dock, menu bar and Cmd+Tab instead of a Chrome app window.
+            try:
+                import macos_window
+
+                macos_window.run_window(url)
+                return 0
+            except KeyboardInterrupt:
+                return 0
+            except Exception as exc:
+                with log_path.open("a", encoding="utf-8") as log:
+                    log.write(
+                        "[launcher] native window failed "
+                        f"({exc}); falling back to browser\n"
+                    )
         browser = _open_browser(url, profile, log_path)
         if browser is not None:
             try:
