@@ -1,0 +1,33 @@
+node_modules/
+dist/
+file.zip
+*.log
+.DS_Store
+
+# Packaging output
+deb-build/
+.deb-build/
+dist-linux/
+dist-macos/
+build/
+*.deb
+*.dmg
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+.venv-proxy/
+.env
+*.env.local
+
+# Local research/reference material
+osint-skills-collection/
+preview-agent-event.html
+
+# Agent notes
+AGENTS.md
+
+# Vendored engine runtime artifacts
+vendor/elwand/src/logs/

@@ -1,0 +1,132 @@
+:root {
+  color-scheme: dark;
+
+  /* Monochrome core: graphite night theme (soft, not pure black). */
+  --bg: #17191e;
+  --bg-soft: #1c1f25;
+  --surface: #22262d;
+  --surface-2: #292e36;
+  --surface-3: #313741;
+  --line: #3a414c;
+  --line-strong: #4e5867;
+  --grid: rgba(255, 255, 255, 0.035);
+  --grid-wave: rgba(255, 255, 255, 0.075);
+
+  --text: #eef0f4;
+  --text-dim: #b3bac6;
+  --text-muted: #87909e;
+
+  /* Accent is intentionally near-monochrome by default. */
+  --accent: #f5f6f8;
+  --accent-ink: #17191e;
+  --accent-soft: rgba(245, 246, 248, 0.11);
+  --accent-line: rgba(245, 246, 248, 0.3);
+
+  /* Semantic colors, used only in tiny status marks. */
+  --live: #8ce3af;
+  --warn: #f1cf7c;
+  --danger: #ff8d85;
+  --info: #95c6ff;
+
+  /* Syntax highlighting, tuned for the dark canvas. */
+  --code-comment: #8b94a3;
+  --code-string: #8ce3af;
+  --code-keyword: #95c6ff;
+  --code-literal: #d8b8ff;
+  --code-number: #f1cf7c;
+  --code-property: #a9d9ff;
+  --code-tag: #95c6ff;
+
+  --font-ui: 'Space Grotesk Variable', 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  /* Text scale: scales font sizes only, never layout dimensions. */
+  --text-scale: 1;
+  --fs-7: calc(7px * var(--text-scale));
+  --fs-7-5: calc(7.5px * var(--text-scale));
+  --fs-8: calc(8px * var(--text-scale));
+  --fs-8-5: calc(8.5px * var(--text-scale));
+  --fs-9: calc(9px * var(--text-scale));
+  --fs-9-5: calc(9.5px * var(--text-scale));
+  --fs-10: calc(10px * var(--text-scale));
+  --fs-10-5: calc(10.5px * var(--text-scale));
+  --fs-11: calc(11px * var(--text-scale));
+  --fs-11-5: calc(11.5px * var(--text-scale));
+  --fs-12: calc(12px * var(--text-scale));
+  --fs-12-5: calc(12.5px * var(--text-scale));
+  --fs-13: calc(13px * var(--text-scale));
+  --fs-14: calc(14px * var(--text-scale));
+  --fs-15: calc(15px * var(--text-scale));
+  --fs-18: calc(18px * var(--text-scale));
+  --fs-24: calc(24px * var(--text-scale));
+
+  --radius: 3px;
+  --radius-lg: 5px;
+  --shadow-panel: 0 24px 80px rgba(0, 0, 0, 0.45);
+  --shadow-block: 0 12px 30px rgba(0, 0, 0, 0.28), 0 3px 10px rgba(0, 0, 0, 0.16);
+  --glow: rgba(245, 246, 248, 0.1);
+  --graph-canvas: #1a1d23;
+  --panel: rgba(30, 34, 41, 0.88);
+  --panel-soft: rgba(30, 34, 41, 0.86);
+  --block-bg: #2a303a;
+  --block-strong: #333a46;
+  --hover-bg: #303743;
+  --brand-bg: #101217;
+  --frame-bg: #252b34;
+
+  --topbar-h: 50px;
+  --statusbar-h: 27px;
+  --rail-w: 60px;
+  --inspector-w: 336px;
+  --terminal-h: 224px;
+}
+
+body[data-scheme='light'] {
+  color-scheme: light;
+
+  /* Warm paper day theme (calm, not stark white). */
+  --bg: #dedbd3;
+  --bg-soft: #d5d1c8;
+  --surface: #e8e5de;
+  --surface-2: #dedad1;
+  --surface-3: #d1cdc3;
+  --line: #c8c2b6;
+  --line-strong: #ada79a;
+  --grid: rgba(32, 33, 30, 0.055);
+  --grid-wave: rgba(32, 33, 30, 0.1);
+
+  --text: #1f201e;
+  --text-dim: #4a4c47;
+  --text-muted: #70716b;
+
+  --accent: #1f201e;
+  --accent-ink: #f4f2ec;
+  --accent-soft: rgba(31, 32, 30, 0.085);
+  --accent-line: rgba(31, 32, 30, 0.24);
+
+  --live: #197a46;
+  --warn: #8c6200;
+  --danger: #ad342c;
+  --info: #225c9d;
+
+  /* Syntax highlighting, tuned for the light canvas. */
+  --code-comment: #62635f;
+  --code-string: #146640;
+  --code-keyword: #1d4ea8;
+  --code-literal: #7330b0;
+  --code-number: #825000;
+  --code-property: #0e5a85;
+  --code-tag: #1d4ea8;
+
+  --shadow-panel: 0 24px 80px rgba(30, 29, 25, 0.18);
+  --shadow-block: 0 12px 28px rgba(38, 34, 26, 0.12), 0 2px 7px rgba(38, 34, 26, 0.07);
+  --glow: rgba(31, 32, 30, 0.08);
+  --graph-canvas: #e4e1d9;
+  --panel: rgba(232, 229, 222, 0.92);
+  --panel-soft: rgba(232, 229, 222, 0.9);
+  --block-bg: #eae7e0;
+  --block-strong: #e2dfd7;
+  --hover-bg: #f0eee8;
+  --brand-bg: #c9c5bc;
+  --frame-bg: #eae7e0;
+}
