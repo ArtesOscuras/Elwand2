@@ -76,7 +76,7 @@ class ShellListener:
                 ip, port = addr
                 _dbg(f"[shell-listener] new connection from {ip}:{port}")
                 session = shell_db.add_session(ip, port, self._port)
-                from src.gui.views.shell_list import enable_default_agent_access
+                from src.shells.agent_access import enable_default_agent_access
                 enable_default_agent_access(session["id"])
                 shell_db.set_socket(session["id"], conn)
                 t = threading.Thread(target=self._handle_session,
@@ -198,13 +198,32 @@ class ShellListener:
                 pass
 
 
-def send_command(sid, cmd, auto=False):
+def _transcript_finish(sid, status):
+    try:
+        from . import transcript
+
+        transcript.finish_command(sid, status)
+    except Exception:
+        pass
+
+
+def send_command(sid, cmd, auto=False, source="user"):
     session = shell_db.get_session(sid)
     if not session or session["status"] != "connected":
         _dbg(f"[shell #{sid}] send_command failed: not connected")
         return False
     if auto:
         shell_db.set_auto_output(sid)
+    else:
+        try:
+            from . import transcript
+
+            text = cmd if isinstance(cmd, str) else bytes(cmd).decode(
+                "utf-8", errors="replace"
+            )
+            transcript.begin_command(sid, text, source=source)
+        except Exception:
+            pass
     q = session.get("cmd_queue")
     if q:
         _dbg(f"[shell #{sid}] queuing: {repr(cmd[:100])}")
@@ -220,6 +239,8 @@ def send_command(sid, cmd, auto=False):
         except OSError as e:
             _dbg(f"[shell #{sid}] send_command (pty) error: {e}")
             shell_db.set_status(sid, "disconnected")
+            if not auto:
+                _transcript_finish(sid, "error")
             return False
     sock = session.get("socket")
     if sock:
@@ -230,6 +251,8 @@ def send_command(sid, cmd, auto=False):
         except OSError as e:
             _dbg(f"[shell #{sid}] send_command error: {e}")
             shell_db.set_status(sid, "disconnected")
+            if not auto:
+                _transcript_finish(sid, "error")
             return False
     proc = session.get("process")
     if proc:
@@ -241,11 +264,15 @@ def send_command(sid, cmd, auto=False):
         except OSError as e:
             _dbg(f"[shell #{sid}] send_command (process) error: {e}")
             shell_db.set_status(sid, "disconnected")
+            if not auto:
+                _transcript_finish(sid, "error")
             return False
+    if not auto:
+        _transcript_finish(sid, "error")
     return False
 
 
-def send_raw(sid, data):
+def send_raw(sid, data, source="user"):
     session = shell_db.get_session(sid)
     if not session or session["status"] != "connected":
         _dbg(f"[shell #{sid}] send_raw failed: not connected")
@@ -254,6 +281,16 @@ def send_raw(sid, data):
         data_bytes = data.encode()
     else:
         data_bytes = data
+    is_interrupt = data == "\x03" or data == b"\x03"
+    try:
+        from . import transcript
+
+        if is_interrupt:
+            transcript.mark_interrupt(sid, source=source)
+        else:
+            transcript.record_raw_input(sid, data, source=source)
+    except Exception:
+        pass
     ch = session.get("ssh_channel")
     if ch:
         try:

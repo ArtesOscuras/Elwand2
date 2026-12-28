@@ -141,6 +141,18 @@ def _tool_graph_fields(name, args, session_dir=None, result=None) -> dict:
         return {"command": str(args.get("command") or "")}
     if tool == "progress_append":
         return {"progress_text": "Updating progress.md file..."}
+    if tool == "shell":
+        action = str(args.get("action") or "").strip().lower()
+        fields: dict = {"shell_action": action}
+        raw_sid = args.get("shell_id")
+        if raw_sid not in (None, ""):
+            try:
+                fields["shell_id"] = int(raw_sid)
+            except (TypeError, ValueError):
+                fields["shell_id"] = str(raw_sid)
+        if action == "exec":
+            fields["command"] = str(args.get("command") or "")
+        return fields
     if tool == "browser":
         raw_url = str(args.get("url") or "").strip()
         if raw_url and not raw_url.startswith(("http://", "https://", "file://")):

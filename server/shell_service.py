@@ -11,8 +11,8 @@ behaviour of the Tk ``ShellDetailView``:
   window handled while polling;
 * commands go through ``send_command`` and raw keystrokes (Ctrl+C) through
   ``send_raw``, exactly like the original view;
-* per-shell agent access uses ``src.gui.views.shell_list`` because the
-  original ``shell_exec`` / ``shell_wait`` tools check that same set.
+* per-shell agent access uses the headless ``src.shells.agent_access`` module
+  shared by the shell tools and the UI.
 """
 
 from __future__ import annotations
@@ -32,11 +32,10 @@ def _db():
     return shell_db
 
 
-def _shell_list():
-    # Imported lazily: the original module pulls in the Tk view package.
-    from src.gui.views import shell_list
+def _agent_access():
+    from src.shells import agent_access
 
-    return shell_list
+    return agent_access
 
 
 def _iso(value) -> str:
@@ -71,7 +70,7 @@ def serialize(session) -> dict | None:
         return None
     sid = session["id"]
     try:
-        agent_allowed = bool(_shell_list().is_agent_allowed(sid))
+        agent_allowed = bool(_agent_access().is_agent_allowed(sid))
     except Exception:
         agent_allowed = False
     shell_type = str(session.get("type") or "shell")
@@ -177,12 +176,12 @@ def send(
 def set_agent_access(sid: int, enabled=None) -> dict:
     sid = int(sid)
     _require(sid)
-    shells = _shell_list()
-    allowed = bool(shells.is_agent_allowed(sid))
+    access = _agent_access()
+    allowed = bool(access.is_agent_allowed(sid))
     if enabled is None:
-        allowed = bool(shells.toggle_agent_shell(sid))
+        allowed = bool(access.toggle_agent_shell(sid))
     elif bool(enabled) != allowed:
-        allowed = bool(shells.toggle_agent_shell(sid))
+        allowed = bool(access.toggle_agent_shell(sid))
     return {"ok": True, "id": sid, "agent_allowed": allowed}
 
 
@@ -191,7 +190,7 @@ def close(sid: int) -> dict:
     _require(sid)
     _db().close_session(sid)
     try:
-        _shell_list()._agent_allowed.discard(sid)
+        _agent_access().discard_agent_access(sid)
     except Exception:
         pass
     return {"ok": True, "shells": list_shells()}

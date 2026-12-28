@@ -58,9 +58,21 @@ def add_session(ip, port, listener_port):
         "socket": None,
         "active": True,
     }
+    try:
+        from src.elwand_paths import active_session_dir
+
+        session["_session_dir"] = str(active_session_dir())
+    except Exception:
+        session["_session_dir"] = ""
     with _lock:
         _sessions[sid] = session
     _dbg(f"[shell-db] session #{sid} added ({ip}:{port})")
+    try:
+        from . import transcript
+
+        transcript.register_shell(session)
+    except Exception:
+        pass
     return session
 
 
@@ -79,6 +91,12 @@ def set_status(sid, status):
     if s:
         _dbg(f"[shell-db] session #{sid} status -> {status}")
         s["status"] = status
+        try:
+            from . import transcript
+
+            transcript.sync_shell(s)
+        except Exception:
+            pass
 
 
 def set_os(sid, shell_os):
@@ -89,6 +107,12 @@ def set_os(sid, shell_os):
             s["type"] = "Revershell (windows)"
         else:
             s["type"] = "Revershell (unix)"
+        try:
+            from . import transcript
+
+            transcript.sync_shell(s)
+        except Exception:
+            pass
 
 
 def set_auto_output(sid, duration=2.0):
@@ -112,6 +136,12 @@ def append_output(sid, data, auto=None):
                 data = data.decode(errors="replace")
             except Exception:
                 data = repr(data)
+        try:
+            from . import transcript
+
+            transcript.append_output(sid, data)
+        except Exception:
+            pass
         if s.get("_discard"):
             s["_discard_last"] = _time.time()
             keep = data[-4096:]
@@ -259,6 +289,18 @@ def close_session(sid):
     _dbg(f"[shell-db] closing session #{sid}")
     s = get_session(sid)
     if s:
+        try:
+            from . import transcript
+
+            transcript.close_shell(sid)
+        except Exception:
+            pass
+        try:
+            from .agent_access import discard_agent_access
+
+            discard_agent_access(sid)
+        except Exception:
+            pass
         s["active"] = False
         q = s.get("cmd_queue")
         if q:

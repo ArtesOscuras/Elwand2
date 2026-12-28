@@ -1358,6 +1358,51 @@ _ALL_TOOLS.append({
     },
 })
 
+_ALL_TOOLS.append({
+    "type": "function",
+    "function": {
+        "name": "shell",
+        "description": (
+            "Interact with live remote shell sessions from the Shells workspace. "
+            "Actions: list (show active shells with #id, type, status, IP:port, OS "
+            "and whether Agent access is ON or OFF); exec (send a command to a "
+            "shell with Agent access ON and return initial output); wait (wait for "
+            "more output from a command left running); interrupt (send Ctrl+C and "
+            "return remaining output); close (close and remove a shell session). "
+            "Only shells with agent=ON can be operated on; if access is OFF ask "
+            "the user to enable the Agent toggle in the Shells window. Every input "
+            "and output is archived in the session transcript database and per-shell "
+            "log. Large output is truncated to a bounded preview pointing to the "
+            "full transcript file (shells/shell_<id>.log), which can be inspected "
+            "with read or grep."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["list", "exec", "wait", "interrupt", "close"],
+                    "description": "Shell operation to perform.",
+                },
+                "shell_id": {
+                    "type": "integer",
+                    "description": (
+                        "Shell session ID from action='list'; required for "
+                        "exec, wait, interrupt and close."
+                    ),
+                },
+                "command": {
+                    "type": "string",
+                    "description": (
+                        "Command to execute when action='exec'."
+                    ),
+                },
+            },
+            "required": ["action"],
+        },
+    },
+})
+
 # Tools removed from the model surface (managed elsewhere in the UI).
 REMOVED_TOOLS = frozenset({
     "add_user",
@@ -4513,6 +4558,13 @@ def _delete_shell(args, ctx=None):
         return f"Shell session #{sid} not found."
 
 
+@register("shell")
+def _shell_tool(args, ctx=None):
+    from src.shells.agent_tools import shell_tool
+
+    return shell_tool(args, ctx)
+
+
 @register("shell_exec")
 def _shell_exec(args, ctx=None):
     sid = int(args.get("shell_id", 0))
@@ -4525,7 +4577,7 @@ def _shell_exec(args, ctx=None):
         return f"Shell session #{sid} not found."
     if s.get("status") != "connected":
         return f"Shell #{sid} is not connected (status: {s.get('status', '?')})."
-    from src.gui.views.shell_list import is_agent_allowed
+    from src.shells.agent_access import is_agent_allowed
     if not is_agent_allowed(sid):
         return (f"Agent access is disabled for shell #{sid}. "
                 "Enable the 'Agent' toggle in that shell's view first.")
@@ -4579,7 +4631,7 @@ def _shell_wait(args, ctx=None):
         return f"Shell session #{sid} not found."
     if s.get("status") != "connected":
         return f"Shell #{sid} is not connected."
-    from src.gui.views.shell_list import is_agent_allowed
+    from src.shells.agent_access import is_agent_allowed
     if not is_agent_allowed(sid):
         return (f"Agent access is disabled for shell #{sid}. "
                 "Enable the 'Agent' toggle in that shell's view first.")
@@ -4630,7 +4682,7 @@ def _shell_interrupt(args, ctx=None):
         return f"Shell session #{sid} not found."
     if s.get("status") != "connected":
         return f"Shell #{sid} is not connected."
-    from src.gui.views.shell_list import is_agent_allowed
+    from src.shells.agent_access import is_agent_allowed
     if not is_agent_allowed(sid):
         return (f"Agent access is disabled for shell #{sid}. "
                 "Enable the 'Agent' toggle in that shell's view first.")

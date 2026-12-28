@@ -31,6 +31,8 @@ export interface AgentEvent {
   body_preview?: string;
   url?: string;
   command?: string;
+  shell_action?: string;
+  shell_id?: number | string;
   started_at?: number;
   exit_code?: number;
   proxy_requests?: AgentProxyRequest[];

@@ -252,7 +252,7 @@ class ShellDetailView(BaseView):
         self._record_btn.bind("<Enter>", lambda e: self._record_btn.config(bg="#333333") if not self._recording else None)
         self._record_btn.bind("<Leave>", lambda e: self._record_btn.config(bg="#222222") if not self._recording else None)
 
-        from .shell_list import is_agent_allowed, toggle_agent_shell
+        from src.shells.agent_access import is_agent_allowed, toggle_agent_shell
         agent_on = is_agent_allowed(self._sid)
         self._agent_toggle = tk.Label(
             bar, text="Agent: ON" if agent_on else "Agent: OFF",
@@ -582,7 +582,7 @@ class ShellDetailView(BaseView):
                 self._start_recording(dialog.result)
 
     def _on_agent_toggle(self):
-        from .shell_list import toggle_agent_shell, is_agent_allowed
+        from src.shells.agent_access import toggle_agent_shell, is_agent_allowed
         on = toggle_agent_shell(self._sid)
         self._agent_toggle.config(
             text="Agent: ON" if on else "Agent: OFF",

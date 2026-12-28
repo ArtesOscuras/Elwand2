@@ -42,3 +42,16 @@ can be diffed against upstream.
   navigation stores either; HTTP(S) evidence lives only in the proxy DB.
 - `src/services/browser_proxy.py`: Chromium receives `--proxy-server=<url>`
   (the space-separated form was ignored), so browser traffic reaches the proxy.
+- `src/shells/agent_access.py`: headless per-shell Agent access state shared by
+  the shell tools, the HTTP bridge and the Tk views (re-exported by
+  `src/gui/views/shell_list.py`) so the server no longer imports Tk for shell
+  permissions.
+- `src/shells/transcript.py`: persistent per-session shell transcript storage
+  (`databases/shells.dbs` plus `workingdirectory/shells/shell_<id>.log`) with
+  full command input/output chunks for UI and agent traffic.
+- `src/shells/agent_tools.py` and `src/llm/tools.py`: unified `shell` agent tool
+  (`list`, `exec`, `wait`, `interrupt`, `close`) with bounded output previews
+  and transcript references; legacy shell tool names remain hidden.
+- `src/llm/config.py`: system prompt documents the unified `shell` tool and
+  migrates previously saved prompts away from the obsolete rule that remote
+  shell tools were unavailable.

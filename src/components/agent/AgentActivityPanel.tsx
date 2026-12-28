@@ -30,6 +30,8 @@ export interface AgentGraphEvent {
   body_preview?: string;
   url?: string;
   command?: string;
+  shell_action?: string;
+  shell_id?: number | string;
   started_at?: number;
   exit_code?: number;
   proxy_requests?: AgentProxyRequest[];
@@ -1038,6 +1040,26 @@ export function AgentActivityPanel({
                     <span>exit {graphEvent.exit_code}</span>
                   </div>
                 ) : null}
+              </div>
+            ) : graphEvent.name === 'shell' ? (
+              <div className="agent-graph-event__bash">
+                <div className="agent-graph-event__command">
+                  <span className="agent-graph-event__prompt">
+                    {graphEvent.shell_action || 'shell'}
+                    {graphEvent.shell_id !== undefined &&
+                    graphEvent.shell_id !== null &&
+                    graphEvent.shell_id !== ''
+                      ? ` #${graphEvent.shell_id}`
+                      : ''}
+                  </span>
+                  {graphEvent.shell_action === 'exec' ? (
+                    <>
+                      {' '}
+                      <span className="agent-graph-event__prompt">$ </span>
+                      {renderHighlightedCommand(graphEvent.command || '—')}
+                    </>
+                  ) : null}
+                </div>
               </div>
             ) : graphEvent.name === 'read' || graphEvent.name === 'write' ? (
               <div className="agent-graph-event__file-path">

@@ -171,9 +171,8 @@ _REMOVED_TOOL_PHRASES = (
      "only), list_repo (browse public GitHub repository file trees via the "
      "GitHub API)."),
     ("listener (start|stop), connect (ssh|sftp|ftp|winrm), and shell operations.",
-     "listener (start|stop; services: shells-listener, mdns-listener), "
-     "connect (ssh|sftp|ftp|winrm), shell_exec, shell_wait, shell_interrupt, "
-     "delete_shell."),
+     "shell (actions: list|exec|wait|interrupt|close) for remote live shell "
+     "sessions."),
     ("Do not register any finding without the user's explicit permission.",
      "Do not create or update a finding without the user's explicit permission. "
      "When you confirm or suspect an issue, or need to change an existing "
@@ -314,6 +313,21 @@ _BASH_PROMPT_BLOCK = (
     "Irreversibly destructive commands are blocked.\n\n"
 )
 
+_SHELL_PROMPT_BLOCK = (
+    "- Shells: shell(action=\"list\") lists live remote shell sessions with #id, "
+    "type, status, IP:port and agent=ON/OFF. Only shells with agent=ON can be "
+    "operated on; if access is OFF ask the user to enable the Agent toggle in "
+    "the Shells window. shell(action=\"exec\", shell_id=<id>, command=\"...\") "
+    "sends a command and returns initial output; shell(action=\"wait\", "
+    "shell_id=<id>) collects more output from a running command; "
+    "shell(action=\"interrupt\", shell_id=<id>) sends Ctrl+C; "
+    "shell(action=\"close\", shell_id=<id>) closes and removes the shell. "
+    "Use bash for local commands and shell for remote live shells. Every input "
+    "and output is archived in the session transcript database and in "
+    "shells/shell_<id>.log; large output is returned as a bounded preview "
+    "pointing to that log, which can be inspected with read or grep.\n"
+)
+
 _WEB_SESSIONS_PROMPT = """webfetch, browser and cookies:
 - webfetch uses curl_cffi with Chrome impersonation: the TLS/HTTP2 fingerprint and Chrome-like headers are spoofed to get past WAFs that block plain HTTP clients. It is NOT your Chrome profile.
 - Cookies are first-class inventory objects (category cookies, canonical opaque 32-character hexadecimal Entity ID) with optional metadata domain, subdomain, user, type, notes and connections, plus two independent activation flags: active_webfetch and active_browser.
@@ -394,6 +408,7 @@ Available tools in AGENT mode:
 - Cookies: manage_cookies(action=...) manages cookie inventory objects (opaque 32-character Entity IDs; also category cookies in inventory). Actions: status/list (inspect active_webfetch and active_browser flags; optional url/domain/subdomain/query/channel), get, add (starts inactive), update, activate/deactivate (target=<cookie Entity ID>, channel=webfetch|browser|both; keeps Chromium in sync), delete (one exact cookie Entity ID only), import_browser. MANDATORY: inspect which cookies are active and which are not with status/get before activating or deactivating; webfetch and browser never require a previous check, always work normally, display active cookies (values truncated to 5 chars) in every call, and automatically store Set-Cookie cookies in the inventory.
 - Files: read <filePath> [offset, limit] reads a file or lists a directory; grep <pattern> [path, include, limit] searches file contents; glob <pattern> [path, limit] lists files by pattern (supports **); write <filePath> <content> creates or overwrites a file; edit <filePath> <oldString> <newString> [replaceAll] replaces exact text in one file. Reading anywhere is allowed: use these tools to inspect the working directory, downloaded sources, loot, and tool output. Read a file before overwriting or editing it. Prefer edit for existing files, and do NOT create new files unless the task requires it. Writing outside the working directory requires 'Agent can write/execute outside the working directory' to be enabled in Settings > Safety.
 - Bash: bash <command> <description> [workdir, timeout] runs a shell command in a fresh shell (cd/exports do not persist; use workdir or chain with &&). Include a 5-10 word description. 120 seconds by default, 600 seconds maximum; external workdirs require the same Safety permission; destructive commands are blocked; output exceeding 50 KB is saved in cache/ and the result identifies the cache file.
+- Shells: shell(action="list") lists live remote shell sessions with #id, type, status, IP:port and agent=ON/OFF. Only shells with agent=ON can be operated on; if access is OFF ask the user to enable the Agent toggle in the Shells window. shell(action="exec", shell_id=<id>, command="...") sends a command and returns initial output; shell(action="wait", shell_id=<id>) collects more output from a running command; shell(action="interrupt", shell_id=<id>) sends Ctrl+C; shell(action="close", shell_id=<id>) closes and removes the shell. Use bash for local commands and shell for remote live shells. Every input and output is archived in the session transcript database and in shells/shell_<id>.log; large output is returned as a bounded preview pointing to that log, which can be inspected with read or grep.
 - Progress: progress_append <text> appends to reports/progress.md at the end of a turn. HARD LIMIT: at most 2 lines per call — only the first 2 non-empty newline-separated lines are written, extra lines are discarded, and each line is capped at 300 characters; send only 1-2 short Done bullets.
 - Network: list_interfaces, ping, nslookup, bannergrab.
 - Web: websearch (multi-engine search; engine parameter is mandatory and the first call per session must be engine="list_engines" — see Tool usage), webfetch (read URLs as Markdown or raw; persists cookies in inventory), browser (real Chromium over CDP: snapshot/refs, click/fill, tabs, eval, preload/api_log, screenshot; cookies synced with inventory; persistent profile; agent mode only), manage_cookies (inventory cookies activation/sync), list_repo (browse public GitHub repository file trees via the GitHub API).
@@ -435,7 +450,7 @@ POC generation:
 - Add inline comments explaining key steps.
 - Include clear error handling and messages.
 - Do not parse arguments (no argparse/sys.argv): declare every input as a global variable at the top of the file.
-- Remote shell and connection-management tools are not available in this build; do not assume an interactive remote shell exists.
+- Connection-management tools (listener, connect) are not available in this build; use shell(action="list") to interact only with existing live shell sessions.
 - Read a POC using read before overwriting or editing it.
 - read displays line numbers in the format 'N: content'. Do not include the 'N: ' prefix in the oldString or newString arguments when using edit.
 
@@ -668,6 +683,41 @@ def load():
                     "navigations/, or cache/ when useful.")
             for phrase, replacement in _REMOVED_TOOL_PHRASES:
                 updated = updated.replace(phrase, replacement)
+            updated = updated.replace(
+                "- Remote shell and connection-management tools are not available "
+                "in this build; do not assume an interactive remote shell exists.\n",
+                "",
+            )
+            updated = updated.replace(
+                "- Remote shell and connection-management tools are not available "
+                "in this build; do not assume an interactive remote shell exists.",
+                "",
+            )
+            updated = updated.replace(
+                "shell_exec, shell_wait, shell_interrupt, delete_shell",
+                "shell (actions: list|exec|wait|interrupt|close)",
+            )
+            if 'shell(action="list")' not in updated:
+                shell_marker = "- Network: list_interfaces, ping, nslookup, bannergrab.\n"
+                if shell_marker in updated:
+                    updated = updated.replace(
+                        shell_marker,
+                        _SHELL_PROMPT_BLOCK + shell_marker,
+                        1,
+                    )
+                elif "- Bash: bash <command>" in updated:
+                    pos = updated.find("- Bash: bash <command>")
+                    end = updated.find("\n", pos)
+                    if end != -1:
+                        updated = (
+                            updated[: end + 1]
+                            + _SHELL_PROMPT_BLOCK
+                            + updated[end + 1 :]
+                        )
+                    else:
+                        updated = updated.rstrip() + "\n" + _SHELL_PROMPT_BLOCK
+                else:
+                    updated = updated.rstrip() + "\n" + _SHELL_PROMPT_BLOCK
             # Cookie inventory migration (replaces the old fresh-session text).
             updated = updated.replace(
                 "webfetch and sessions:\n",

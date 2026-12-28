@@ -25,7 +25,7 @@ from pathlib import Path
 from session_data import SessionData
 
 WORKING_DIR = "workingdirectory"
-WORKING_SUBDIRS = ("reports", "lst", "rules", "navigations", "pocs", "cache")
+WORKING_SUBDIRS = ("reports", "lst", "rules", "navigations", "pocs", "cache", "shells")
 INTERNAL_DIRS = ("databases", "credentials", "handshakes", "logs")
 LEGACY_ARTIFACTS = {"evidence": "navigations"}
 
