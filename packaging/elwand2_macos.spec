@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec for the Elwand 2 macOS app bundle.
+"""PyInstaller spec for the elwand2 macOS app bundle.
 
 Build from the repository root (see packaging/build_macos.sh):
 
@@ -11,6 +11,8 @@ Expected inputs (prepared by the build script):
     dist/                               frontend production build (npm run build)
     build/macos/mitmdump/mitmdump       frozen mitmdump (proxy/mitmdump_entry.py)
     packaging/elwand2.icns              app icon (built from packaging/elwand2-logo.png)
+
+Output: dist-macos/elwand2.app
 """
 
 import os
@@ -20,7 +22,7 @@ from pathlib import Path
 from PyInstaller.utils.hooks import collect_submodules
 
 ROOT = Path(SPECPATH).resolve().parent
-APP_NAME = "Elwand 2"
+APP_NAME = "elwand2"
 APP_VERSION = os.environ.get("ELWAND_VERSION", "0.1.5")
 
 ENGINE = ROOT / "vendor" / "elwand"
@@ -104,7 +106,7 @@ app = BUNDLE(
     version=APP_VERSION,
     info_plist={
         "CFBundleName": APP_NAME,
-        "CFBundleDisplayName": "Elwand 2.0",
+        "CFBundleDisplayName": "elwand2",
         "CFBundleShortVersionString": APP_VERSION,
         "CFBundleVersion": APP_VERSION,
         "LSMinimumSystemVersion": "14.0",

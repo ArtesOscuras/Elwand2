@@ -10710,6 +10710,61 @@ button.inspector-history__row:hover {
   background: var(--bg-soft);
 }
 
+.settings-panel--about {
+  align-items: flex-start;
+}
+
+.about-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-block);
+}
+
+.about-card__logo {
+  flex: none;
+  width: 84px;
+  height: 84px;
+}
+
+.about-card__info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.about-card__title {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12-5);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.about-card__meta {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-9);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.about-card__link {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--fs-9);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.about-card__link:hover {
+  text-decoration: underline;
+}
+
 .settings-toggle-row {
   display: flex;
   align-items: center;

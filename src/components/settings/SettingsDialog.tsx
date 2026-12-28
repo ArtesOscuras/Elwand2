@@ -3,6 +3,12 @@ import { Plus, Settings, X } from 'lucide-react';
 import { Button } from '../ui/primitives';
 import { useEscapeClose } from '../../lib/useEscapeClose';
 import {
+  APP_BRAND,
+  APP_SYSTEM_NAME,
+  APP_VERSION,
+  REPO_URL,
+} from '../../appMeta';
+import {
   deleteProvider,
   detectModels,
   loadSettings,
@@ -19,7 +25,16 @@ import {
   type SettingsPayload,
 } from '../../api/settings';
 
-type TabId = 'models' | 'search' | 'prompts' | 'safety' | 'console' | 'mobile';
+export type SettingsTabId =
+  | 'models'
+  | 'search'
+  | 'prompts'
+  | 'safety'
+  | 'console'
+  | 'mobile'
+  | 'about';
+
+type TabId = SettingsTabId;
 
 const TABS: { id: TabId; label: string; disabled?: boolean }[] = [
   { id: 'models', label: 'Models' },
@@ -28,6 +43,7 @@ const TABS: { id: TabId; label: string; disabled?: boolean }[] = [
   { id: 'safety', label: 'Safety' },
   { id: 'console', label: 'Console' },
   { id: 'mobile', label: 'Mobile', disabled: true },
+  { id: 'about', label: 'About' },
 ];
 
 const SEARCH_ENGINE_GROUPS: {
@@ -400,8 +416,14 @@ function ProviderDialog({
   );
 }
 
-function SettingsDialogBody({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<TabId>('models');
+function SettingsDialogBody({
+  onClose,
+  initialTab = 'models',
+}: {
+  onClose: () => void;
+  initialTab?: SettingsTabId;
+}) {
+  const [tab, setTab] = useState<TabId>(initialTab);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [models, setModels] = useState<ModelsConfig | null>(null);
@@ -676,10 +698,40 @@ function SettingsDialogBody({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="settings-dialog__body">
-          {loading ? (
+          {tab === 'about' ? (
+            <div className="settings-panel settings-panel--about">
+              <div className="settings-section-title">About</div>
+              <div className="settings-card about-card">
+                <img
+                  className="about-card__logo"
+                  src="/favicon.png"
+                  alt=""
+                />
+                <div className="about-card__info">
+                  <div className="about-card__title">
+                    {APP_BRAND} {APP_VERSION}
+                  </div>
+                  <div className="about-card__meta">
+                    System app · {APP_SYSTEM_NAME}
+                  </div>
+                  <a
+                    className="about-card__link"
+                    href={REPO_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {REPO_URL.replace(/^https?:\/\//, '')}
+                  </a>
+                </div>
+              </div>
+            </div>
+          ) : null}
+          {tab !== 'about' && loading ? (
             <div className="settings-loading">Loading settings…</div>
           ) : null}
-          {error ? <div className="settings-error">{error}</div> : null}
+          {tab !== 'about' && error ? (
+            <div className="settings-error">{error}</div>
+          ) : null}
 
           {!loading && !error && tab === 'models' && models ? (
             <div className="settings-panel settings-panel--models">
@@ -1040,6 +1092,12 @@ function SettingsDialogBody({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function SettingsDialog({ onClose }: { onClose: () => void }) {
-  return <SettingsDialogBody onClose={onClose} />;
+export function SettingsDialog({
+  onClose,
+  initialTab = 'models',
+}: {
+  onClose: () => void;
+  initialTab?: SettingsTabId;
+}) {
+  return <SettingsDialogBody onClose={onClose} initialTab={initialTab} />;
 }

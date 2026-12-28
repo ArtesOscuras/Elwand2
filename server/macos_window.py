@@ -1,7 +1,7 @@
-"""Native macOS window for the Elwand 2 UI (WKWebView).
+"""Native macOS window for the elwand2 UI (WKWebView).
 
 The app bundle owns the window: the Dock icon, the menu bar name and the
-Cmd+Tab entry show Elwand's own icon/name instead of a Chrome app-mode window.
+Cmd+Tab entry show elwand2's own icon/name instead of a Chrome app-mode window.
 Only imported on macOS; uses PyObjC (AppKit/WebKit).
 """
 
@@ -28,10 +28,10 @@ def _build_menu(app) -> None:
         main_menu.addItem_(item)
 
     add_menu(
-        "Elwand 2",
+        "elwand2",
         [
-            ("Hide Elwand 2", "hide:", "h"),
-            ("Quit Elwand 2", "terminate:", "q"),
+            ("Hide elwand2", "hide:", "h"),
+            ("Quit elwand2", "terminate:", "q"),
         ],
     )
     add_menu(
@@ -53,7 +53,7 @@ def _build_menu(app) -> None:
     app.setMainMenu_(main_menu)
 
 
-def run_window(url: str, title: str = "Elwand 2") -> int:
+def run_window(url: str, title: str = "elwand2") -> int:
     """Show ``url`` in a native window and block until it is closed."""
     from AppKit import (
         NSApplication,

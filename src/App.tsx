@@ -66,7 +66,11 @@ import { WifiWorkspace } from './workspaces/WifiWorkspace';
 import { SkillsWorkspace } from './workspaces/SkillsWorkspace';
 import { TrafficWorkspace } from './workspaces/TrafficWorkspace';
 import { RequestsTool } from './components/tools/RequestsTool';
-import { SettingsDialog } from './components/settings/SettingsDialog';
+import {
+  SettingsDialog,
+  type SettingsTabId,
+} from './components/settings/SettingsDialog';
+import { APP_BRAND, APP_VERSION } from './appMeta';
 
 const WORKSPACE_IDS: WorkspaceId[] = [
   'sessions',
@@ -289,6 +293,7 @@ export default function App() {
   const [agentEndpointFocus, setAgentEndpointFocus] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTabId>('models');
   const [showTombstones, setShowTombstones] = useState(false);
   const [hiddenStatusCodes, setHiddenStatusCodes] = useState<number[]>(
     hiddenStatusFromStorage,
@@ -1117,6 +1122,11 @@ export default function App() {
     }
   };
 
+  const openSettingsTab = (tab: SettingsTabId = 'models') => {
+    setSettingsTab(tab);
+    setSettingsOpen(true);
+  };
+
   const commands = useMemo<CommandItem[]>(() => {
     const navigate = (id: WorkspaceId, hint: string): CommandItem => ({
       id: `go-${id}`,
@@ -1142,7 +1152,14 @@ export default function App() {
         label: 'Open settings',
         hint: 'Models · Prompts · Safety',
         group: 'View',
-        run: () => setSettingsOpen(true),
+        run: () => openSettingsTab('models'),
+      },
+      {
+        id: 'open-about',
+        label: `About ${APP_BRAND} ${APP_VERSION}`,
+        hint: `Elwand ${APP_VERSION}`,
+        group: 'View',
+        run: () => openSettingsTab('about'),
       },
       {
         id: 'toggle-terminal',
@@ -1273,7 +1290,7 @@ export default function App() {
           onPalette={() => setPaletteOpen(true)}
           onToggleInspector={() => setInspectorOpen((value) => !value)}
           onToggleTerminal={() => setTerminalOpen((value) => !value)}
-          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenSettings={() => openSettingsTab('models')}
         />
 
         <div className="main-area">
@@ -1584,7 +1601,7 @@ export default function App() {
                 setFindQuery(query ?? '');
                 setFindOpen(true);
               }}
-              onOpenSettings={() => setSettingsOpen(true)}
+              onOpenSettings={() => openSettingsTab('models')}
               onConfirmDelete={(payload) => setConfirmDelete(payload)}
               onOpenConnection={(payload) => {
                 const source = bundle.entities.find(
@@ -1806,7 +1823,10 @@ export default function App() {
       ) : null}
 
       {settingsOpen ? (
-        <SettingsDialog onClose={() => setSettingsOpen(false)} />
+        <SettingsDialog
+          initialTab={settingsTab}
+          onClose={() => setSettingsOpen(false)}
+        />
       ) : null}
 
       <CommandPalette

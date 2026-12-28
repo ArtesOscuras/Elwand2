@@ -1,6 +1,6 @@
-# Elwand 2.0
+# Elwand2
 
-> 🚧 **Under construction** — Elwand 2.0 is under active development. The code and documentation will be filled in here as work progresses.
+> 🚧 **Under construction** — Elwand2 is under active development. The code and documentation will be filled in here as work progresses.
 
 Local-first security workbench with a React interface, Python backend, and the Elwand engine (agent, inventory, browser, and recording traffic proxy).
 
@@ -9,14 +9,14 @@ Local-first security workbench with a React interface, Python backend, and the E
 ### Install from the release
 
 1. Download `Elwand2-<version>-macOS-arm64.dmg` and open it.
-2. Drag **Elwand 2** into the **Applications** folder.
+2. Drag **elwand2** into the **Applications** folder.
 3. The build is **not signed or notarized** by Apple, so macOS will block it the first time:
-   - **System Settings → Privacy & Security**, scroll down to the *Elwand 2* notice and click **Open Anyway**; or
+   - **System Settings → Privacy & Security**, scroll down to the *elwand2* notice and click **Open Anyway**; or
    - in Terminal:
      ```bash
-     xattr -dr com.apple.quarantine "/Applications/Elwand 2.app"
+     xattr -dr com.apple.quarantine "/Applications/elwand2.app"
      ```
-4. Open it. The interface opens in its own native macOS window (WKWebView) with Elwand's icon and name; closing that window stops the server and the app. A Chromium-based browser (Google Chrome, Chromium, Brave, Microsoft Edge, Vivaldi, or Opera) is still required for the agent's browser tools.
+4. Open it. The interface opens in its own native macOS window (WKWebView) with elwand2's icon and name; closing that window stops the server and the app. A Chromium-based browser (Google Chrome, Chromium, Brave, Microsoft Edge, Vivaldi, or Opera) is still required for the agent's browser tools.
 5. Data is stored in `~/.local/share/elwand` (the same path as Elwand 1). To use another path: `ELWAND_HOME=/path`. `ELWAND_BROWSER="/path/to/binary"` forces the UI to open in a specific browser instead of the native window.
 
 The UI is served on `127.0.0.1:8010` when that port is free (a random free port is used otherwise), so UI preferences kept by the webview (text scale, theme, terminal/inspector state) survive restarts; `ELWAND_UI_PORT` overrides the port. The same applies to the Linux build.
@@ -34,7 +34,7 @@ Requirements: macOS with Command Line Tools (Xcode), Node.js 20+ and Python 3.11
 The script creates `.venv-build`, installs the app and proxy dependencies, builds the frontend, freezes `mitmdump` and the server with PyInstaller, ad-hoc signs the `.app`, and generates:
 
 ```
-dist-macos/Elwand 2.app
+dist-macos/elwand2.app
 dist-macos/Elwand2-<version>-macOS-arm64.dmg
 dist-macos/SHA256SUMS
 ```
@@ -70,7 +70,7 @@ Debian packaging (PyInstaller onedir + `dpkg-deb`) lives in `packaging/build_deb
 - `server/` — local HTTP/SSE server (`session_server.py`), agent/console/tool services, and the launcher (`elwand2_main.py`).
 - `src/` — React + Vite frontend.
 - `proxy/` — mitmproxy addon that records traffic and the freezeable entry point for `mitmdump`.
-- `vendor/elwand/` — Elwand 1 engine (snapshot; see `vendor/elwand/VENDOR.md`).
+- `vendor/elwand/` — Elwand engine (snapshot; see `vendor/elwand/VENDOR.md`).
 - `packaging/` — Linux/macOS packaging, icons, and `.desktop`.
 
 > Elwand is intended exclusively for authorized security testing.

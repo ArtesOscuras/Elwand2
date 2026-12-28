@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Start the Elwand 2 API/UI server (development).
+# Start the elwand2 API/UI server (development).
 #
 # Interpreter lookup order:
 #   1. $ELWAND_PYTHON
@@ -53,7 +53,7 @@ if [ -z "$PY" ]; then
 fi
 
 if [ -z "$PY" ]; then
-  echo "Elwand 2 needs Python 3.11+. Install one (e.g. via Homebrew) or set ELWAND_PYTHON." >&2
+  echo "elwand2 needs Python 3.11+. Install one (e.g. via Homebrew) or set ELWAND_PYTHON." >&2
   exit 1
 fi
 

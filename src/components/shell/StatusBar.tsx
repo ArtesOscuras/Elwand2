@@ -1,5 +1,6 @@
 import type { WorkspaceId } from '../../types';
 import type { SessionStats } from '../../data/types';
+import { APP_VERSION } from '../../appMeta';
 
 const MOD = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
 
@@ -68,7 +69,7 @@ export function StatusBar({
         inspector {inspectorOpen ? 'on' : 'off'} · term {terminalOpen ? 'on' : 'off'}
       </span>
       <span className="statusbar__sep" />
-      <span className="statusbar__item">v0.1.5</span>
+      <span className="statusbar__item">v{APP_VERSION}</span>
       <span className="statusbar__sep" />
       <span className="statusbar__item">
         <span className="kbd">{MOD} K</span> commands

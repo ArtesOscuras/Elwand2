@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec for the Elwand 2 Linux bundle.
+"""PyInstaller spec for the elwand2 Linux bundle.
 
 Build from the repository root (see packaging/build_linux.sh):
 

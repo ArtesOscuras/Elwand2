@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build the Elwand 2 macOS app bundle and DMG (Apple Silicon by default).
+# Build the elwand2 macOS app bundle and DMG (Apple Silicon by default).
 #
 # Usage:
 #   packaging/build_macos.sh [--skip-frontend]
 #
 # Artifacts:
-#   dist-macos/Elwand 2.app
+#   dist-macos/elwand2.app
 #   dist-macos/Elwand2-<version>-macOS-<arch>.dmg
 #   dist-macos/SHA256SUMS
 #
@@ -20,7 +20,7 @@ cd "$ROOT_DIR"
 
 VERSION="${ELWAND_VERSION:-0.1.5}"
 ARCH="${ELWAND_MACOS_ARCH:-$(uname -m)}"
-APP_NAME="Elwand 2"
+APP_NAME="elwand2"
 VENV="$ROOT_DIR/.venv-build"
 BUILD_DIR="$ROOT_DIR/build/macos"
 DIST_DIR="$ROOT_DIR/dist-macos"
@@ -137,8 +137,8 @@ rm -rf "$BUILD_DIR/mitmdump" "$BUILD_DIR/mitmdump-work" "$BUILD_DIR/mitmdump-spe
   || { tail -20 "$BUILD_DIR/mitmdump-build.log" >&2; die "mitmdump build failed"; }
 [ -x "$BUILD_DIR/mitmdump/mitmdump" ] || die "mitmdump binary not produced"
 
-# ── Frozen Elwand 2 app bundle ───────────────────────────────────────────
-log "Building Elwand 2.app"
+# ── Frozen elwand2 app bundle ────────────────────────────────────────────
+log "Building elwand2.app"
 rm -rf "$DIST_DIR"
 mkdir -p "$DIST_DIR"
 ELWAND_VERSION="$VERSION" "$PYI" --noconfirm --clean \
@@ -160,7 +160,7 @@ log "Creating $DMG_NAME"
 rm -rf "$STAGE" && mkdir -p "$STAGE"
 cp -R "$APP" "$STAGE/$APP_NAME.app"
 ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname "Elwand 2" -srcfolder "$STAGE" -ov -format UDZO \
+hdiutil create -volname "elwand2" -srcfolder "$STAGE" -ov -format UDZO \
   "$DMG" > "$BUILD_DIR/hdiutil.log" 2>&1 \
   || { tail -10 "$BUILD_DIR/hdiutil.log" >&2; die "hdiutil failed"; }
 

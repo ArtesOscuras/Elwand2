@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the Elwand 2 Linux bundle and Debian package (amd64).
+# Build the elwand2 Linux bundle and Debian package (amd64).
 #
 # Usage:
 #   packaging/build_linux.sh [--skip-frontend]
@@ -134,7 +134,7 @@ rm -rf "$BUILD_DIR/mitmdump" "$BUILD_DIR/mitmdump-work" "$BUILD_DIR/mitmdump-spe
   || { tail -20 "$BUILD_DIR/mitmdump-build.log" >&2; die "mitmdump build failed"; }
 [ -x "$BUILD_DIR/mitmdump/mitmdump" ] || die "mitmdump binary not produced"
 
-log "Building Elwand 2 Linux bundle"
+log "Building elwand2 Linux bundle"
 rm -rf "$DIST_DIR"
 mkdir -p "$DIST_DIR"
 ELWAND_VERSION="$VERSION" "$PYI" --noconfirm --clean \

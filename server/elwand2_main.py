@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Desktop launcher and server entry point for the packaged Elwand 2 app."""
+"""Desktop launcher and server entry point for the packaged elwand2 app."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from pathlib import Path
 
 from runtime_paths import resource_root
 
-APP_NAME = "Elwand 2.0"
+APP_NAME = "elwand2"
 APP_VERSION = "0.1.5"
 
 BROWSER_CANDIDATES = (

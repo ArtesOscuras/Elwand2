@@ -54,9 +54,9 @@ Maintainer: ArtesOscuras <ArtesOscuras@users.noreply.github.com>
 Installed-Size: ${ALLOC}
 Depends: libc6 (>= 2.35), libstdc++6, libgcc-s1
 Suggests: chromium | google-chrome-stable | microsoft-edge-stable | brave-browser | vivaldi-stable | opera-stable
-Homepage: https://github.com/ArtesOscuras/elwand2
-Description: Elwand 2.0 - AI-powered security workbench
- Elwand 2.0 is a local-first security workbench with an AI agent,
+Homepage: https://github.com/ArtesOscuras/Elwand2
+Description: elwand2 - AI-powered security workbench
+ elwand2 is a local-first security workbench with an AI agent,
  inventory, browser tooling, and a recorded traffic proxy.
  .
  This Linux build requires a Chromium-based browser
