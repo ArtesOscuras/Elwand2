@@ -4,6 +4,7 @@ import { RadioTower, Search, Wrench } from 'lucide-react';
 import { USER_TOOLS, type UserTool } from '../console/tools';
 import { ToolModal } from '../components/tools/ToolModal';
 import { RequestsTool } from '../components/tools/RequestsTool';
+import { WifiOperatorDialog } from '../components/wifi/WifiOperatorDialog';
 import { Button } from '../components/ui/primitives';
 
 function ToolCard({ tool, onOpen }: { tool: UserTool; onOpen: (tool: UserTool) => void }) {
@@ -153,6 +154,16 @@ export function ToolsWorkspace({
             sessionId={sessionId}
             live={live}
             onClose={() => setSelectedTool(null)}
+            onRefresh={onRefresh}
+          />
+        ) : selectedTool.id === 'wifioperator' ? (
+          <WifiOperatorDialog
+            sessionId={sessionId}
+            live={live}
+            onClose={() => {
+              setSelectedTool(null);
+              setToolTab(null);
+            }}
             onRefresh={onRefresh}
           />
         ) : (

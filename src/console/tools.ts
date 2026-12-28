@@ -615,10 +615,9 @@ export const USER_TOOLS: UserTool[] = [
   {
     id: 'wifioperator',
     name: 'Wifi operator',
-    description: 'Deauth clients from nearby WiFi networks.',
+    description: 'Run deauth and CSA spoof attacks against nearby WiFi networks.',
     icon: Wifi,
     supportsStop: true,
-    disabled: true,
     fields: [
       {
         key: 'mode',

@@ -1085,6 +1085,7 @@ def _iface_type(iface):
 
 
 def _enter_monitor(iface):
+    global _last_error
     if _IS_MACOS:
         return False
     with _mode_lock:
@@ -1095,6 +1096,7 @@ def _enter_monitor(iface):
         time.sleep(0.4)
         if not ok:
             if _iface_type(iface) == "monitor":
+                _last_error = ""
                 return True
             reason = err.strip() or "unknown error"
             _emit_error(
@@ -1103,6 +1105,7 @@ def _enter_monitor(iface):
                 "Falling back to system network scan (no client probes).")
             _exit_monitor(iface)
             return False
+        _last_error = ""
         return True
 
 
@@ -1375,6 +1378,12 @@ class WifiMonitorService:
                 _emit_error(f"WiFi capture error: {e}")
             return
         if not _enter_monitor(iface):
+            # Do not leave a dead worker listed as active: turn the switch
+            # back OFF so the UI reflects the failure and can show the error.
+            with self._lock:
+                self._enabled.discard(iface)
+                self._workers.pop(iface, None)
+                self._ifaces = sorted(self._workers)
             return
         try:
             self._hop_loop(iface, stop_event)

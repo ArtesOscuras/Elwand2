@@ -83,6 +83,24 @@ class SessionStore:
                 print(f"[session-store] import skipped: {exc}")
 
         self._ensure_active()
+        self._sync_engine_session()
+
+    def _sync_engine_session(self, session_id: str | None = None) -> None:
+        """Keep the vendored engine's active session path in sync.
+
+        Background services (WiFi monitor handshakes, scanners) resolve
+        session-scoped paths through ``src.elwand_paths``; the bridge must set
+        it whenever the active session changes, not only before tool runs.
+        """
+        sid = session_id or self.active_id()
+        if not sid or not self.session_dir(sid).is_dir():
+            return
+        try:
+            from src import elwand_paths
+
+            elwand_paths.set_session_dir(self.session_dir(sid))
+        except Exception:
+            pass
 
     # ── helpers ─────────────────────────────────────────────────────────
     def session_dir(self, session_id: str) -> Path:
@@ -270,6 +288,7 @@ class SessionStore:
             self.active_file.parent.mkdir(parents=True, exist_ok=True)
             self.active_file.write_text(session_id, encoding="utf-8")
             self._touch(session_id)
+            self._sync_engine_session(session_id)
             meta = self.read_meta(session_id)
             meta["active"] = True
             return meta

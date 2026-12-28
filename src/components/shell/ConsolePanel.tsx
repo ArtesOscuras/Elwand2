@@ -25,6 +25,7 @@ import {
 } from '../../console/commands';
 import { consoleExec, openConsoleEvents } from '../../api/console';
 import type { BackgroundService, RunningProcess } from '../../api/services';
+import type { ShellSession } from '../../api/shells';
 import type { ToolInterface } from '../../api/tools';
 
 type ConsoleEntry = TermLine & { prompt?: boolean };
@@ -42,6 +43,7 @@ export function ConsolePanel({
   services,
   processes,
   interfaces,
+  shells,
   height,
   onResize,
   onOpenWorkspace,
@@ -49,6 +51,7 @@ export function ConsolePanel({
   onProcessViewChange,
   onFocusEntity,
   onFocusGroup,
+  onOpenShell,
   onEditEntity,
   onNewHash,
   onNewPassword,
@@ -76,6 +79,7 @@ export function ConsolePanel({
   services: BackgroundService[];
   processes: RunningProcess[];
   interfaces: ToolInterface[];
+  shells: ShellSession[];
   height: number;
   onResize: (height: number) => void;
   onOpenWorkspace: (workspace: WorkspaceId) => void;
@@ -83,6 +87,7 @@ export function ConsolePanel({
   onProcessViewChange: (view: ProcessViewId) => void;
   onFocusEntity: (id: string) => void;
   onFocusGroup: (groupId: string) => void;
+  onOpenShell: (id: number) => void;
   onEditEntity: (id: string) => void;
   onNewHash: () => void;
   onNewPassword: () => void;
@@ -144,6 +149,7 @@ export function ConsolePanel({
       services,
       processes,
       interfaces,
+      shells,
     }),
     [
       meta,
@@ -156,6 +162,7 @@ export function ConsolePanel({
       services,
       processes,
       interfaces,
+      shells,
     ],
   );
 
@@ -362,6 +369,7 @@ export function ConsolePanel({
     if (result.openWorkspace) onOpenWorkspace(result.openWorkspace);
     if (result.openGraphView) onOpenGraphView(result.openGraphView);
     if (result.openProcessView) onProcessViewChange(result.openProcessView);
+    if (typeof result.openShell === 'number') onOpenShell(result.openShell);
     if (result.focusEntity) onFocusEntity(result.focusEntity);
     if (result.focusGroup) onFocusGroup(result.focusGroup);
     if (result.editEntity) onEditEntity(result.editEntity);

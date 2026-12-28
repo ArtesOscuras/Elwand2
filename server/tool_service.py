@@ -1574,7 +1574,12 @@ class ToolService:
                 f"Deauth {bssid} -> {client or 'broadcast'} on {interface}...",
                 "muted",
             )
+            reserved = False
             try:
+                if interface:
+                    wifi_monitor.reserve_iface(interface)
+                    reserved = True
+                    wifi_monitor.wait_iface_released(interface, timeout=20.0)
                 result = wifi_monitor.deauth(
                     bssid,
                     client=client,
@@ -1592,6 +1597,12 @@ class ToolService:
                     self._emit(state, str(result or "deauth completed"), "muted")
             except Exception as exc:
                 self._emit(state, f"WiFi deauth failed: {exc}", "err")
+            finally:
+                if reserved:
+                    try:
+                        wifi_monitor.release_iface(interface)
+                    except Exception:
+                        pass
             return
 
         from src.tools.scanner import csa_attack
@@ -1600,6 +1611,21 @@ class ToolService:
         client = str(options.get("client") or "").strip() or None
         ssid = str(options.get("ssid") or "").strip()
         channel = int(options.get("channel") or 0)
+        targets: list[tuple[str, int]] = []
+        raw_targets = options.get("targets")
+        if isinstance(raw_targets, list):
+            for item in raw_targets:
+                if not isinstance(item, (list, tuple)) or len(item) < 2:
+                    continue
+                target_bssid = str(item[0] or "").strip()
+                try:
+                    target_channel = int(item[1] or 0)
+                except (TypeError, ValueError):
+                    target_channel = 0
+                if target_bssid and target_channel:
+                    targets.append((target_bssid, target_channel))
+        if not targets and bssid and channel:
+            targets = [(bssid, channel)]
         opts = {
             "target_chan": int(options.get("target_chan") or 0),
             "attack_window": float(options.get("attack_window") or 8.0),
@@ -1627,7 +1653,7 @@ class ToolService:
                 client=client,
                 ssid=ssid,
                 channel=channel,
-                targets=[(bssid, channel)] if bssid and channel else None,
+                targets=targets or None,
                 on_log=lambda message, color="info": self._emit(
                     state, message, _tone(color)
                 ),

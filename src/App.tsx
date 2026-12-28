@@ -1,5 +1,4 @@
 import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
-import { Wifi } from 'lucide-react';
 import type {
   Entity,
   EntityConnection,
@@ -33,6 +32,7 @@ import {
   type RunningProcess,
 } from './api/services';
 import { stopTool, toolInterfaces, type ToolInterface } from './api/tools';
+import { loadShells, type ShellSession } from './api/shells';
 import { stopConsole } from './api/console';
 import { TopBar } from './components/shell/TopBar';
 import { Rail } from './components/shell/Rail';
@@ -62,7 +62,7 @@ import { SessionsWorkspace } from './workspaces/SessionsWorkspace';
 import { ToolsWorkspace } from './workspaces/ToolsWorkspace';
 import { ShellsWorkspace } from './workspaces/ShellsWorkspace';
 import { ServicesWorkspace } from './workspaces/ServicesWorkspace';
-import { ModuleWorkspace } from './workspaces/ModuleWorkspace';
+import { WifiWorkspace } from './workspaces/WifiWorkspace';
 import { SkillsWorkspace } from './workspaces/SkillsWorkspace';
 import { TrafficWorkspace } from './workspaces/TrafficWorkspace';
 import { RequestsTool } from './components/tools/RequestsTool';
@@ -307,6 +307,8 @@ export default function App() {
   const [services, setServices] = useState<BackgroundService[]>([]);
   const [processes, setProcesses] = useState<RunningProcess[]>([]);
   const [interfaces, setInterfaces] = useState<ToolInterface[]>([]);
+  const [shells, setShells] = useState<ShellSession[]>([]);
+  const [pendingShellId, setPendingShellId] = useState<number | null>(null);
   const [bundleReady, setBundleReady] = useState(false);
   const [bundleError, setBundleError] = useState(false);
   const graphInteractingRef = useRef(false);
@@ -321,6 +323,9 @@ export default function App() {
       });
       void loadProcesses().then((next) => {
         if (!cancelled) setProcesses(next);
+      });
+      void loadShells().then((next) => {
+        if (!cancelled) setShells(next);
       });
     };
     load();
@@ -1360,18 +1365,21 @@ export default function App() {
                   }}
                 />
               ) : workspace === 'shells' ? (
-                <ShellsWorkspace />
+                <ShellsWorkspace
+                  openShellId={pendingShellId}
+                  onOpenShellConsumed={() => setPendingShellId(null)}
+                />
               ) : workspace === 'skills' ? (
                 <SkillsWorkspace />
               ) : workspace === 'services' ? (
                 <ServicesWorkspace view={processView} sessionId={bundle.meta.id} />
               ) : workspace === 'wifi' ? (
-                <ModuleWorkspace
-                  eyebrow="ELWAND / WIFI"
-                  title="Wifi"
-                  description="Wireless networks, probes and handshake captures collected by the Elwand wifi operator."
-                  note="No wireless capture data is available in the current session yet."
-                  icon={Wifi}
+                <WifiWorkspace
+                  sessionId={bundle.meta.id}
+                  live={bundle.source === 'live'}
+                  onRefresh={() => {
+                    void refreshBundle(bundle.meta.id, false);
+                  }}
                 />
               ) : workspace === 'traffic' ? (
                 <TrafficWorkspace
@@ -1532,6 +1540,7 @@ export default function App() {
               services={services}
               processes={processes}
               interfaces={interfaces}
+              shells={shells}
               height={terminalHeight}
               onResize={setTerminalHeight}
               onOpenWorkspace={setWorkspace}
@@ -1545,6 +1554,10 @@ export default function App() {
               onFocusGroup={(groupId) => {
                 setInventoryFocus({ kind: 'group', groupId, nonce: Date.now() });
                 setWorkspace('inventory');
+              }}
+              onOpenShell={(id) => {
+                setPendingShellId(id);
+                setWorkspace('shells');
               }}
               onEditEntity={(id) => {
                 const entity = bundle.entities.find((item) => item.id === id);

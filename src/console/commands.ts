@@ -11,6 +11,7 @@ import type {
 } from '../types';
 import type { InventoryMutation, SessionMeta, SessionStats } from '../data/types';
 import type { BackgroundService, RunningProcess } from '../api/services';
+import type { ShellSession } from '../api/shells';
 import type { ToolInterface } from '../api/tools';
 
 export interface ConsoleContext {
@@ -24,6 +25,7 @@ export interface ConsoleContext {
   services: BackgroundService[];
   processes: RunningProcess[];
   interfaces: ToolInterface[];
+  shells: ShellSession[];
 }
 
 export interface ConsoleSuggestion {
@@ -39,6 +41,7 @@ export interface ConsoleEffects {
   openWorkspace?: WorkspaceId;
   openTool?: string;
   openToolTab?: string;
+  openShell?: number;
   focusEntity?: string;
   focusGroup?: string;
   openReport?: string;
@@ -745,6 +748,46 @@ function shellItems(ctx: ConsoleContext): ConsoleSuggestion[] {
   return kindItems(ctx, 'shell');
 }
 
+function activeShellItems(ctx: ConsoleContext): ConsoleSuggestion[] {
+  return [...ctx.shells]
+    .sort((left, right) => left.id - right.id)
+    .map((shell) => {
+      const ip = shell.ip || 'unknown';
+      const port = shell.source_port ? `:${shell.source_port}` : '';
+      const state = shell.connected || shell.active ? 'active' : 'inactive';
+      return arg(
+        `#${shell.id}  ${ip}${port}`,
+        String(shell.id),
+        `${shell.type || 'shell'} · ${state}`,
+        shell.listener_port ? `listener :${shell.listener_port}` : undefined,
+      );
+    });
+}
+
+function resolveActiveShell(
+  ctx: ConsoleContext,
+  value: string,
+): ShellSession | undefined {
+  const raw = value.trim();
+  if (!raw) return undefined;
+  const token = raw.replace(/^#/, '');
+  if (/^\d+$/.test(token)) {
+    const byId = ctx.shells.find((shell) => shell.id === Number(token));
+    if (byId) return byId;
+  }
+  const needle = token.toLowerCase();
+  const byIp = ctx.shells.filter(
+    (shell) => (shell.ip || '').toLowerCase() === needle,
+  );
+  if (byIp.length) {
+    return byIp.find((shell) => shell.connected || shell.active) ?? byIp[0];
+  }
+  return ctx.shells.find(
+    (shell) =>
+      `${shell.ip || ''}:${shell.source_port || ''}`.toLowerCase() === needle,
+  );
+}
+
 function handshakeItems(ctx: ConsoleContext): ConsoleSuggestion[] {
   return kindItems(ctx, 'handshake');
 }
@@ -1017,7 +1060,7 @@ const ARG_PROVIDERS: Record<string, ArgProviderDef> = {
   'view machine:2': { items: (ctx) => machineItems(ctx) },
   'view domain:2': { items: (ctx) => domainItems(ctx) },
   'view endpoints:2': { items: (ctx) => domainItems(ctx) },
-  'view shell:2': { items: (ctx) => shellItems(ctx) },
+  'view shell:2': { items: (ctx) => activeShellItems(ctx) },
   'view credential:2': { items: (ctx) => credentialItems(ctx) },
   'view passwords:2': { items: (ctx) => passwordItems(ctx) },
   'view user:2': { items: (ctx) => userItems(ctx) },
@@ -1886,13 +1929,27 @@ export function runCommand(input: string, ctx: ConsoleContext): ConsoleResult {
       }
       if (sub === 'shell') {
         if (argAfterSub) {
-          const entity = ctx.entities.find(
-            (item) => item.kind === 'shell' && entityMatches(item, argAfterSub),
-          );
-          if (!entity) return { lines: [line(`Shell not found: ${argAfterSub}`, 'err')] };
+          const shell = resolveActiveShell(ctx, argAfterSub);
+          if (!shell) {
+            const available = activeShellItems(ctx);
+            return {
+              lines: [
+                line(`Shell not found: ${argAfterSub}`, 'err'),
+                ...(available.length
+                  ? [line(
+                      'Active shells: ' +
+                        ctx.shells
+                          .map((item) => `#${item.id} ${item.ip}`)
+                          .join(', '),
+                      'muted',
+                    )]
+                  : [line('No active shells.', 'muted')]),
+              ],
+            };
+          }
           return {
             openWorkspace: 'shells',
-            focusEntity: entity.id,
+            openShell: shell.id,
             lines: [],
           };
         }

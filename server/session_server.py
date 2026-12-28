@@ -35,6 +35,7 @@ import traffic_store
 import service_manager
 import settings_service
 import shell_service
+import wifi_service
 
 ROOT = resource_root()
 DIST = ROOT / "dist"
@@ -378,6 +379,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/services":
             self._send_json({"services": service_manager.manager.services()})
+            return
+        if path == "/api/wifi":
+            iface = str((query.get("iface") or [""])[0] or "").strip() or None
+            self._send_json(wifi_service.service.snapshot(iface))
             return
         if path == "/api/shells":
             self._send_json({"shells": shell_service.list_shells()})
@@ -803,8 +808,22 @@ class Handler(BaseHTTPRequestHandler):
             enable = bool(body.get("on", body.get("enable", False)))
             if not key:
                 raise ValueError("Missing service key.")
+            if key.startswith("wifi:"):
+                active = self.store.active_id()
+                if active:
+                    try:
+                        from src import elwand_paths
+
+                        elwand_paths.set_session_dir(self.store.session_dir(active))
+                    except Exception:
+                        pass
             result = service_manager.manager.toggle(key, enable)
             self._send_json(result)
+            return
+        if path == "/api/wifi/channel":
+            self._send_json(
+                wifi_service.service.lock_channel(body.get("channel"))
+            )
             return
         if path == "/api/shells/send":
             try:
@@ -1050,12 +1069,16 @@ class Handler(BaseHTTPRequestHandler):
         match = re.match(r"^/api/sessions/([^/]+)/mutate$", path)
         if match:
             session_id = unquote(match.group(1))
+            action = str(body.get("action") or "")
+            kind = str(body.get("kind") or "")
             result = self.store.mutate(
                 session_id,
-                str(body.get("action") or ""),
-                str(body.get("kind") or ""),
+                action,
+                kind,
                 body.get("data") if isinstance(body.get("data"), dict) else {},
             )
+            if action.lower() == "delete" and kind.lower() in {"wifi", "all"}:
+                wifi_service.service.reset()
             self._send_json(result)
             return
         match = re.match(r"^/api/sessions/([^/]+)/activate$", path)

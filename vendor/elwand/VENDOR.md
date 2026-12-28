@@ -34,6 +34,10 @@ can be diffed against upstream.
 - `src/tools/webrecorder/recorder.py`: CDP navigation storage removed. The
   webrecorder still drives Chrome over CDP, but writes no request/response
   files or navigation JSON; the internal proxy is the only traffic store.
+- `src/tools/scanner/wifi_monitor.py`: failed monitor-mode entry now removes
+  the dead worker and turns the interface switch back off, and successful
+  re-entry clears the previous monitor error so the React WiFi view reflects
+  the real capture state.
 - `src/tools/browser/engine.py`: the agent browser no longer creates CDP
   navigation stores either; HTTP(S) evidence lives only in the proxy DB.
 - `src/services/browser_proxy.py`: Chromium receives `--proxy-server=<url>`

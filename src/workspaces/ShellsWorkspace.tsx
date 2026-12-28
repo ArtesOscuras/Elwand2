@@ -24,7 +24,13 @@ function listenerPort(service: BackgroundService | null): string {
   return match ? match[1] : '8443';
 }
 
-export function ShellsWorkspace() {
+export function ShellsWorkspace({
+  openShellId,
+  onOpenShellConsumed,
+}: {
+  openShellId?: number | null;
+  onOpenShellConsumed?: () => void;
+}) {
   const [shells, setShells] = useState<ShellSession[]>([]);
   const [listener, setListener] = useState<BackgroundService | null>(null);
   const [openShell, setOpenShell] = useState<ShellSession | null>(null);
@@ -69,6 +75,14 @@ export function ShellsWorkspace() {
       window.clearInterval(serviceTimer);
     };
   }, [refreshShells, refreshServices]);
+
+  useEffect(() => {
+    if (openShellId === null || openShellId === undefined) return;
+    const shell = shells.find((item) => item.id === openShellId);
+    if (!shell) return;
+    setOpenShell(shell);
+    onOpenShellConsumed?.();
+  }, [openShellId, shells, onOpenShellConsumed]);
 
   const toggleListener = async () => {
     if (!listener || busy || !listener.available) return;

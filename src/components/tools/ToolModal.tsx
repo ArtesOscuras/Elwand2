@@ -11,7 +11,6 @@ import {
   clearTool,
   stopTool,
   toolInterfaces,
-  toolWifiInterfaces,
   type ToolInterface,
   type ToolProgress,
 } from '../../api/tools';
@@ -22,7 +21,6 @@ import { BrowserForm } from './BrowserForm';
 import { BruteforceForm } from './BruteforceForm';
 import { HashcatForm } from './HashcatForm';
 import { DicmaForm } from './DicmaForm';
-import { WifiForm } from './WifiForm';
 
 type Values = Record<string, string | boolean>;
 
@@ -59,12 +57,6 @@ function visibleFields(tool: UserTool, values: Values): ToolField[] {
   if (tool.id === 'dicma') {
     return tool.fields.filter((field) => field.key !== 'n' || mode === 'related');
   }
-  if (tool.id === 'wifioperator') {
-    return tool.fields.filter((field) => {
-      if (field.key === 'mode' || field.key === 'interface') return true;
-      return mode === 'deauth';
-    });
-  }
   return tool.fields;
 }
 
@@ -94,7 +86,6 @@ export function ToolModal({
     () => VALUE_CACHE.get(cacheKey) ?? initialValues(tool),
   );
   const [interfaces, setInterfaces] = useState<ToolInterface[]>([]);
-  const [wifiInterfaces, setWifiInterfaces] = useState<string[]>([]);
   const [lines, setLines] = useState<{ text: string; tone: TermLine['tone'] }[]>([]);
   const [running, setRunning] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -133,7 +124,6 @@ export function ToolModal({
   }, [sessionId, tool.id, values]);
 
   useEffect(() => {
-    if (tool.id === 'wifioperator') return;
     if (!tool.fields.some((field) => field.key === 'interface')) return;
     let cancelled = false;
     void toolInterfaces().then((items) => {
@@ -149,21 +139,6 @@ export function ToolModal({
       cancelled = true;
     };
   }, [tool]);
-
-  useEffect(() => {
-    if (tool.id !== 'wifioperator') return;
-    let cancelled = false;
-    void toolWifiInterfaces().then((items) => {
-      if (cancelled) return;
-      setWifiInterfaces(items);
-      if (items.length) {
-        setValues((prev) => ({ ...prev, interface: items[0] }));
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [tool.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -453,8 +428,7 @@ export function ToolModal({
             tool.id === 'browser' ||
             tool.id === 'bruteforce' ||
             tool.id === 'hashcat' ||
-            tool.id === 'dicma' ||
-            tool.id === 'wifioperator'
+            tool.id === 'dicma'
               ? 'tool-form--workflow'
               : ''
           }`}>
@@ -513,22 +487,12 @@ export function ToolModal({
                 running={running}
               />
             ) : null}
-            {tool.id === 'wifioperator' ? (
-              <WifiForm
-                values={values}
-                setValue={setValue}
-                wifiInterfaces={wifiInterfaces}
-                fallbackInterfaces={interfaces.map((item) => item.name)}
-                running={running}
-              />
-            ) : null}
             {tool.id !== 'scanner' &&
             tool.id !== 'fuzzer' &&
             tool.id !== 'browser' &&
             tool.id !== 'bruteforce' &&
             tool.id !== 'hashcat' &&
-            tool.id !== 'dicma' &&
-            tool.id !== 'wifioperator'
+            tool.id !== 'dicma'
               ? fields.map((field) => {
               const value = values[field.key];
               if (field.type === 'checkbox') {
