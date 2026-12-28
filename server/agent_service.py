@@ -916,6 +916,8 @@ class AgentService:
         self._states: dict[str, AgentState] = {}
         self._state_lock = threading.Lock()
         self._engine_lock = threading.RLock()
+        self._context_state_lock = threading.RLock()
+        self._context_generation = 0
         self._imports = None
         self._event_listeners = []
 
@@ -1027,27 +1029,33 @@ class AgentService:
     def _update_context_baseline(
         self, session_id: str, messages=None, warning: bool = False
     ) -> str:
-        state = self._state(session_id)
-        self._ensure_context_state(state, session_id)
-        context_hash = self._compute_context_hash(session_id, messages=messages)
-        if context_hash:
-            state.context_hash = context_hash
-        state.context_warning = bool(warning)
-        self._write_context_state(
-            session_id, state.context_hash, state.context_warning
-        )
-        self._publish_context_warning(state, changed=True)
-        return state.context_hash
+        with self._context_state_lock:
+            self._context_generation += 1
+            state = self._state(session_id)
+            self._ensure_context_state(state, session_id)
+            context_hash = self._compute_context_hash(session_id, messages=messages)
+            if context_hash:
+                state.context_hash = context_hash
+            state.context_warning = bool(warning)
+            self._write_context_state(
+                session_id, state.context_hash, state.context_warning
+            )
+            self._publish_context_warning(state, changed=True)
+            return state.context_hash
 
     def on_skills_changed(self) -> None:
         """Recalculate every session's context hash in a separate thread."""
+        with self._context_state_lock:
+            self._context_generation += 1
+            generation = self._context_generation
         threading.Thread(
             target=self._recompute_context_warnings,
+            args=(generation,),
             name="elwand-context-hash",
             daemon=True,
         ).start()
 
-    def _recompute_context_warnings(self) -> None:
+    def _recompute_context_warnings(self, generation: int | None = None) -> None:
         try:
             session_ids = [
                 str(meta.get("id"))
@@ -1076,11 +1084,20 @@ class AgentService:
                 new_hash = self._compute_context_hash(sid)
                 if not new_hash:
                     continue
-                changed = new_hash != state.context_hash
-                if changed:
-                    state.context_warning = True
-                    self._write_context_state(sid, state.context_hash, True)
-                self._publish_context_warning(state, changed=changed)
+                with self._context_state_lock:
+                    # A newer skills change (or a completed turn) superseded
+                    # this recalculation while it was computing.
+                    if (
+                        generation is not None
+                        and generation != self._context_generation
+                    ):
+                        return
+                    changed = new_hash != state.context_hash
+                    warning = bool(changed)
+                    if state.context_warning != warning or changed:
+                        state.context_warning = warning
+                        self._write_context_state(sid, state.context_hash, warning)
+                    self._publish_context_warning(state, changed=changed)
             except Exception:
                 continue
 

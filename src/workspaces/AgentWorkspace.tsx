@@ -679,7 +679,8 @@ export function AgentWorkspace({
           XXH3 hash captured after the last model response, so the cached context
           will miss and token cost increases significantly. Compact the context
           before continuing, or send a prompt to continue. This warning clears
-          after compaction or when you send a prompt.
+          after compaction, when you send a prompt, or when the active profile
+          and skills match the captured context again.
         </span>
       </div>
 
