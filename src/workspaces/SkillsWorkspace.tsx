@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Check, Plus, Trash2, X } from 'lucide-react';
+import { AlertTriangle, BookOpen, Check, Plus, Trash2, X } from 'lucide-react';
 import { Button, Tag } from '../components/ui/primitives';
 import {
   createSkillProfile,
@@ -360,24 +360,48 @@ export function SkillsWorkspace() {
                       {group.items.map((skill) => {
                         const enabled = Boolean(selectedProfile.skills[skill.key]);
                         return (
-                          <div className="skills-card" key={skill.key}>
-                            <div className="skills-card__body">
-                              <div className="skills-card__name">
-                                {skill.name}
-                                <span className="skills-card__key">{skill.key}</span>
-                              </div>
-                              <div className="skills-card__desc">
-                                {skill.description}
+                          <article
+                            className={`skills-card ${enabled ? 'is-on' : ''}`}
+                            key={skill.key}
+                          >
+                            <div className="skills-card__top">
+                              <span className="skills-card__icon">
+                                <BookOpen size={13} strokeWidth={1.7} />
+                              </span>
+                              <div className="skills-card__heading">
+                                <div
+                                  className="skills-card__name"
+                                  title={skill.name}
+                                >
+                                  {skill.name}
+                                </div>
+                                <div
+                                  className="skills-card__key"
+                                  title={skill.key}
+                                >
+                                  {skill.key}
+                                </div>
                               </div>
                             </div>
-                            <ProfileToggle
-                              on={enabled}
-                              disabled={busy}
-                              onClick={() =>
-                                void toggleSkill(skill.key, !enabled)
-                              }
-                            />
-                          </div>
+                            <div
+                              className="skills-card__desc"
+                              title={skill.description}
+                            >
+                              {skill.description}
+                            </div>
+                            <div className="skills-card__footer">
+                              <span className="skills-card__state">
+                                {enabled ? 'enabled' : 'disabled'}
+                              </span>
+                              <ProfileToggle
+                                on={enabled}
+                                disabled={busy}
+                                onClick={() =>
+                                  void toggleSkill(skill.key, !enabled)
+                                }
+                              />
+                            </div>
+                          </article>
                         );
                       })}
                     </div>

@@ -11273,46 +11273,112 @@ button.inspector-history__row:hover {
 }
 
 .skills-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 10px;
 }
 
 .skills-card {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 10px 12px;
-  border: 1px solid transparent;
-  background: var(--bg-soft);
+  min-width: 0;
+  aspect-ratio: 1 / 1;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-block);
+  transition: background 120ms;
 }
 
-.skills-card__body {
+.skills-card:hover {
+  background: var(--surface-2);
+}
+
+.skills-card__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
+.skills-card__icon {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--text-dim);
+}
+
+.skills-card.is-on .skills-card__icon {
+  color: var(--live);
+}
+
+.skills-card__heading {
+  min-width: 0;
+  flex: 1;
+}
+
 .skills-card__name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
+  overflow: hidden;
+  color: var(--text);
   font-size: var(--fs-10);
   font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .skills-card__key {
+  overflow: hidden;
+  margin-top: 1px;
   color: var(--text-muted);
-  font-size: var(--fs-8);
-  font-weight: 400;
+  font-family: var(--font-mono);
+  font-size: var(--fs-7-5);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .skills-card__desc {
-  margin-top: 3px;
-  color: var(--text-dim);
-  font-size: var(--fs-10);
-  line-height: 1.45;
+  display: -webkit-box;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--fs-9);
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.skills-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.skills-card__state {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-7-5);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.skills-card.is-on .skills-card__state {
+  color: var(--live);
+}
+
+.skills-card .settings-toggle {
+  min-width: 44px;
+  height: 22px;
+  padding: 0 7px;
+  font-size: var(--fs-8);
 }
 
 /* ─── Wifi workspace ─────────────────────────────────────────────────── */
