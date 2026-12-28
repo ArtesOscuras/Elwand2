@@ -16,7 +16,7 @@ set -euo pipefail
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT_DIR"
 
-VERSION="${ELWAND_VERSION:-0.1.4}"
+VERSION="${ELWAND_VERSION:-0.1.5}"
 VENV="${ELWAND_BUILD_VENV:-$ROOT_DIR/.venv-build-linux}"
 BUILD_DIR="$ROOT_DIR/build/linux"
 DIST_DIR="$ROOT_DIR/dist-linux"
