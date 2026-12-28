@@ -114,6 +114,10 @@ def _browser_args(browser: str, url: str, profile: Path) -> list[str]:
         "--no-default-browser-check",
     ]
     name = os.path.basename(browser).lower()
+    if sys.platform.startswith("linux"):
+        # Match StartupWMClass/elwand2.desktop so the taskbar/dock keeps the
+        # Elwand icon instead of falling back to the generic Chrome icon.
+        args.append("--class=elwand2")
     if "chromium" in name and os.geteuid() == 0:
         args.append("--no-sandbox")
     return args
