@@ -15,6 +15,12 @@ if [ ! -x "$APP_DIR/elwand2" ]; then
   echo "Missing packaged app at $APP_DIR" >&2
   exit 1
 fi
+ELF_MACHINE=$(od -An -tx1 -j18 -N2 "$APP_DIR/elwand2" 2>/dev/null | tr -d ' \n')
+if [ "$ELF_MACHINE" != "3e00" ]; then
+  echo "Refusing to package: $APP_DIR/elwand2 is not an x86-64 ELF binary (e_machine=0x${ELF_MACHINE:-unknown}); the .deb control metadata says Architecture: amd64." >&2
+  echo "Build the Linux bundle on x86_64 (or in an amd64 container)." >&2
+  exit 1
+fi
 
 ICONS_DIR="$ROOT_DIR/packaging/icons/hicolor"
 if [ ! -f "$ICONS_DIR/512x512/apps/elwand2.png" ]; then

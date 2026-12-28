@@ -29,6 +29,7 @@ log() { printf '\033[1;36m[build-linux]\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31m[build-linux]\033[0m %s\n' "$*" >&2; exit 1; }
 
 [ "$(uname -s)" = "Linux" ] || die "This script only builds on Linux."
+[ "$(uname -m)" = "x86_64" ] || die "This script builds the amd64 Linux package and must run on x86_64 (current: $(uname -m)). On Apple Silicon use an amd64 Linux container (e.g. --platform linux/amd64)."
 
 py_ok() {
   [ -x "$1" ] || return 1
