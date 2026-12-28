@@ -331,7 +331,7 @@ export function WifiOperatorDialog({
     if (!iface || !ifaceInfo?.injection) {
       appendLog(
         'deauther',
-        '[!] Frame injection is not available on this interface. Select the RT2800 USB adapter.',
+        '[!] Frame injection is not available on this interface.',
         'err',
       );
       return;
@@ -373,7 +373,7 @@ export function WifiOperatorDialog({
     if (!ifaceInfo?.injection) {
       appendLog(
         'csa',
-        '[!] CSA injection is not available on this interface. Select the RT2800 USB adapter.',
+        '[!] CSA injection is not available on this interface.',
         'err',
       );
       return;

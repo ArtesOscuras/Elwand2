@@ -1203,8 +1203,7 @@ def deauth(bssid, client=None, iface=None, count=DEAUTH_COUNT,
                 bssid, client=client, iface=iface, count=count,
                 reason=reason, interval=interval, rate=rate,
                 channel=channel, capture_seconds=capture_seconds)
-        return False, ("Deauth is not supported on the built-in macOS radio; "
-                       "select the RT2800 USB adapter.")
+        return False, "Deauth is not supported on the built-in macOS radio."
     if not injection_supported(iface):
         return False, "Deauth is not supported on this platform (scan-only)."
     bssid = _mac(bssid)
