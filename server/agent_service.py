@@ -907,6 +907,7 @@ class AgentState:
         self.context_hash = ""
         self.context_warning = False
         self._context_state_loaded = False
+        self.queue = deque()
         self.lock = threading.Lock()
 
 
@@ -1489,6 +1490,25 @@ class AgentService:
         ).start()
         return {"ok": True, "session": session_id, "compacting": True}
 
+    @staticmethod
+    def _queue_preview(item, limit: int = 120) -> str:
+        text = " ".join(str(item.get("text", "")).split())
+        return text if len(text) <= limit else text[: limit - 1] + "…"
+
+    def _queue_payload(self, state: AgentState) -> dict:
+        with state.lock:
+            items = list(state.queue)
+        return {
+            "count": len(items),
+            "items": [self._queue_preview(item) for item in items],
+        }
+
+    def _publish_queue(self, state: AgentState) -> None:
+        try:
+            state.hub.publish("queue", **self._queue_payload(state))
+        except Exception:
+            pass
+
     def status(self, session_id: str) -> dict:
         state = self._state(session_id)
         provider = ""
@@ -1509,6 +1529,7 @@ class AgentService:
             pass
         usage = self._context_snapshot(session_id)
         self._ensure_context_state(state, session_id)
+        queue = self._queue_payload(state)
         return {
             "running": state.running,
             "compacting": bool(getattr(state, "compacting", False)),
@@ -1516,6 +1537,8 @@ class AgentService:
             "last_seq": state.hub.head(),
             "provider": provider,
             "model": model,
+            "queued": queue["items"],
+            "queue_count": queue["count"],
             "context_pct": usage.get("context_pct"),
             "context_limit": usage.get("context_limit"),
             "tokens": usage.get("tokens"),
@@ -1525,32 +1548,62 @@ class AgentService:
             "context_hash": state.context_hash,
         }
 
-    def chat(self, session_id: str, text: str, mode: str = "agent") -> dict:
+    def chat(
+        self,
+        session_id: str,
+        text: str,
+        mode: str = "agent",
+        message_id: str | None = None,
+    ) -> dict:
         text = str(text or "").strip()
         if not text:
             raise ValueError("Prompt is empty.")
+        normalized_mode = mode if mode in ("agent", "consultor") else "agent"
+        message_id = str(message_id or "").strip() or f"u{time.time_ns()}"
         state = self._state(session_id)
-        with state.lock:
-            if state.running:
-                raise ValueError("A turn is already running in this session.")
-            state.running = True
-            state.mode = mode if mode in ("agent", "consultor") else "agent"
-            state.stop_event = threading.Event()
         self._ensure_context_state(state, session_id)
         if state.context_warning:
             state.context_warning = False
-            self._write_context_state(
-                session_id, state.context_hash, False
-            )
+            self._write_context_state(session_id, state.context_hash, False)
         self._publish_context_warning(state, changed=False)
+        queued = False
+        queue_count = 0
+        with state.lock:
+            if state.running:
+                state.queue.append({
+                    "id": message_id,
+                    "text": text,
+                    "mode": normalized_mode,
+                })
+                queued = True
+                queue_count = len(state.queue)
+            else:
+                state.running = True
+                state.mode = normalized_mode
+                state.stop_event = threading.Event()
+        if queued:
+            self._publish_queue(state)
+            return {
+                "ok": True,
+                "session": session_id,
+                "mode": normalized_mode,
+                "queued": True,
+                "queue_count": queue_count,
+            }
         thread = threading.Thread(
             target=self._run_turn,
-            args=(session_id, text, state.mode),
+            args=(session_id, text, normalized_mode, message_id),
             name=f"elwand-agent-{session_id[:8]}",
             daemon=True,
         )
         thread.start()
-        return {"ok": True, "session": session_id, "mode": state.mode}
+        return {
+            "ok": True,
+            "session": session_id,
+            "mode": normalized_mode,
+            "queued": False,
+            "queue_count": 0,
+        }
 
     def stop(self, session_id: str) -> dict:
         state = self._state(session_id)
@@ -1562,10 +1615,17 @@ class AgentService:
                 pass
         return {"ok": True, "session": session_id}
 
-    def _run_turn(self, session_id: str, text: str, mode: str):
+    def _run_turn(
+        self,
+        session_id: str,
+        text: str,
+        mode: str,
+        message_id: str | None = None,
+    ):
         state = self._state(session_id)
         hub = state.hub
         session_dir = self.store.session_dir(session_id)
+        message_id = str(message_id or "").strip() or f"u{time.time_ns()}"
         total_tokens = 0
         try:
             engine = self._import_engine()
@@ -1599,6 +1659,12 @@ class AgentService:
                 )
                 state.context = context
                 hub.publish("turn_start", mode=mode, text=text)
+                hub.publish(
+                    "user_message",
+                    id=message_id,
+                    content=text,
+                    mode=mode,
+                )
                 # Same automatic trigger as the original app: before the
                 # request, using the last known prompt_tokens (or estimate).
                 if not state.stop_event.is_set():
@@ -1704,6 +1770,49 @@ class AgentService:
                 def on_flush():
                     hub.publish("assistant_flush")
 
+                def drain_queued():
+                    if state.stop_event.is_set():
+                        return []
+                    drained = []
+                    with state.lock:
+                        if not state.queue:
+                            return []
+                        keep = deque()
+                        for item in state.queue:
+                            item_mode = item.get("mode", mode)
+                            if item_mode == mode:
+                                drained.append(item)
+                            else:
+                                keep.append(item)
+                        if drained:
+                            state.queue = keep
+                        remaining = list(state.queue)
+                    if not drained:
+                        return []
+                    queued_messages = []
+                    for item in drained:
+                        raw = str(item.get("text") or "").strip()
+                        if not raw:
+                            continue
+                        content = raw + (f"\n\n{recurrent}" if recurrent else "")
+                        queued_messages.append({
+                            "role": "user",
+                            "content": content,
+                        })
+                        hub.publish(
+                            "user_message",
+                            id=item.get("id") or "",
+                            content=raw,
+                            mode=mode,
+                            queued=True,
+                        )
+                    hub.publish(
+                        "queue",
+                        count=len(remaining),
+                        items=[self._queue_preview(item) for item in remaining],
+                    )
+                    return queued_messages
+
                 content = client.chat_with_tools(
                     messages,
                     on_tool=on_tool,
@@ -1713,6 +1822,7 @@ class AgentService:
                     allowed_tools=allowed,
                     on_flush=on_flush,
                     on_tool_start=on_tool_start,
+                    drain_queue=drain_queued,
                 )
                 if not state.stop_event.is_set() and content is not None:
                     final_text = str(content)
@@ -1751,7 +1861,40 @@ class AgentService:
                 trace=traceback.format_exc()[-4000:],
             )
         finally:
-            state.running = False
-            state.client = None
-            state.context = None
-            hub.publish("status", running=False)
+            next_item = None
+            next_mode = "agent"
+            with state.lock:
+                state.client = None
+                state.context = None
+                if state.queue:
+                    # A prompt that could not be consumed by the loop (stopped
+                    # turn, empty response, or mode switch) starts immediately
+                    # as the next turn instead of being lost.
+                    next_item = state.queue.popleft()
+                    next_mode = next_item.get("mode") or "agent"
+                    if next_mode not in ("agent", "consultor"):
+                        next_mode = "agent"
+                    state.mode = next_mode
+                    state.stop_event = threading.Event()
+                    state.running = True
+                else:
+                    state.running = False
+            next_text = str((next_item or {}).get("text") or "").strip()
+            if next_item is not None and next_text:
+                self._publish_queue(state)
+                threading.Thread(
+                    target=self._run_turn,
+                    args=(
+                        session_id,
+                        next_text,
+                        next_mode,
+                        next_item.get("id"),
+                    ),
+                    name=f"elwand-agent-{session_id[:8]}",
+                    daemon=True,
+                ).start()
+            else:
+                if next_item is not None:
+                    with state.lock:
+                        state.running = False
+                hub.publish("status", running=False)

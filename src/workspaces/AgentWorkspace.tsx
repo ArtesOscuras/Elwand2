@@ -124,6 +124,7 @@ export function AgentWorkspace({
   const [profileWarning, setProfileWarning] = useState(false);
   const [busy, setBusy] = useState(Boolean(running));
   const [compacting, setCompacting] = useState(false);
+  const [queueCount, setQueueCount] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
   const startingRef = useRef(false);
@@ -217,6 +218,9 @@ export function AgentWorkspace({
         if (typeof status.compacting === 'boolean') {
           setCompacting(status.compacting);
         }
+        if (typeof status.queue_count === 'number') {
+          setQueueCount(status.queue_count);
+        }
         if (startingRef.current) return;
         const isRunning = Boolean(status.running);
         setBusy(isRunning);
@@ -258,6 +262,38 @@ export function AgentWorkspace({
         setBusy(true);
         setGraphEvent(null);
         stickRef.current = true;
+        return;
+      }
+      if (event.type === 'queue') {
+        setQueueCount(typeof event.count === 'number' ? event.count : 0);
+        return;
+      }
+      if (event.type === 'user_message') {
+        const content = event.content ?? event.text ?? '';
+        if (!content) return;
+        const messageId = event.id || uid();
+        stickRef.current = true;
+        setItems((prev) => {
+          if (
+            prev.some(
+              (item) => item.kind === 'message' && item.message.id === messageId,
+            )
+          ) {
+            return prev;
+          }
+          return [
+            ...prev,
+            {
+              kind: 'message',
+              message: {
+                id: messageId,
+                role: 'user',
+                text: content,
+                time: clock(),
+              },
+            },
+          ];
+        });
         return;
       }
       if (event.type === 'assistant_delta') {
@@ -622,23 +658,36 @@ export function AgentWorkspace({
   const runTurn = async (text: string) => {
     clearProfileWarning();
     stickRef.current = true;
-    startingRef.current = true;
-    setBusy(true);
+    const messageId = uid();
     setItems((prev) => [
       ...prev,
       {
         kind: 'message',
-        message: { id: uid(), role: 'user', text, time: clock() },
+        message: { id: messageId, role: 'user', text, time: clock() },
       },
     ]);
+    if (!busy) {
+      startingRef.current = true;
+      setBusy(true);
+    }
     try {
-      await agentChat(sessionId, text, mode);
+      const result = await agentChat(sessionId, text, mode, messageId);
       startingRef.current = false;
+      if (typeof result.queue_count === 'number') {
+        setQueueCount(result.queue_count);
+      } else if (result.queued) {
+        setQueueCount((count) => count + 1);
+      }
+      if (result.queued) setBusy(true);
     } catch (error) {
       startingRef.current = false;
       let stillRunning = false;
       try {
-        stillRunning = Boolean((await agentStatus(sessionId)).running);
+        const status = await agentStatus(sessionId);
+        stillRunning = Boolean(status.running);
+        if (typeof status.queue_count === 'number') {
+          setQueueCount(status.queue_count);
+        }
       } catch {
         stillRunning = false;
       }
@@ -731,6 +780,7 @@ export function AgentWorkspace({
         profiles={profiles}
         activeProfile={activeProfile}
         profileError={profileError}
+        queueCount={queueCount}
         onModeChange={setMode}
         onProfileChange={(profile) => void changeProfile(profile)}
         onCompact={() => void compactContext()}

@@ -53,6 +53,9 @@ export interface AgentEvent {
   file_path?: string;
   status?: string;
   content?: string;
+  count?: number;
+  items?: string[];
+  queued?: boolean;
   error?: string;
   level?: string;
   running?: boolean;
@@ -105,6 +108,8 @@ export interface AgentStatus {
   used_tokens?: number;
   context_warning?: boolean;
   context_hash?: string;
+  queued?: string[];
+  queue_count?: number;
 }
 
 export async function agentStatus(sessionId?: string): Promise<AgentStatus> {
@@ -127,8 +132,15 @@ export function agentChat(
   sessionId: string,
   text: string,
   mode: 'agent' | 'consultor',
-): Promise<{ ok: boolean; session: string; mode: string }> {
-  return post('/api/agent/chat', { session: sessionId, text, mode });
+  id?: string,
+): Promise<{
+  ok: boolean;
+  session: string;
+  mode: string;
+  queued?: boolean;
+  queue_count?: number;
+}> {
+  return post('/api/agent/chat', { session: sessionId, text, mode, id });
 }
 
 export function agentCompact(

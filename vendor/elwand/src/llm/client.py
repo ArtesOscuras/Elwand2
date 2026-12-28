@@ -669,7 +669,7 @@ class LLMClient:
                 parts.append(delta.content)
         return "".join(parts)
 
-    def chat_with_tools(self, messages, on_tool=None, model=None, tool_context=None, on_text=None, stop_event=None, on_warning=None, allowed_tools=None, on_flush=None, on_tool_start=None):
+    def chat_with_tools(self, messages, on_tool=None, model=None, tool_context=None, on_text=None, stop_event=None, on_warning=None, allowed_tools=None, on_flush=None, on_tool_start=None, drain_queue=None):
         from src.llm.tools import TOOLS as _TOOLS, execute as _execute
 
         self._ensure_client()
@@ -688,6 +688,34 @@ class LLMClient:
                 except Exception:
                     pass
 
+        def _normalize_pending(pending):
+            out = []
+            for item in pending or []:
+                if isinstance(item, dict):
+                    msg = dict(item)
+                    msg.setdefault("role", "user")
+                else:
+                    text = str(item or "").strip()
+                    if not text:
+                        continue
+                    msg = {"role": "user", "content": text}
+                if msg.get("content"):
+                    out.append(msg)
+            return out
+
+        def _drain_queued():
+            if drain_queue is None or _stopped():
+                return 0
+            try:
+                pending = _normalize_pending(drain_queue())
+            except Exception:
+                return 0
+            if not pending:
+                return 0
+            messages.extend(pending)
+            _persist()
+            return len(pending)
+
         def _abort(stream):
             try:
                 stream.close()
@@ -703,6 +731,17 @@ class LLMClient:
         while True:
             if _stopped():
                 return None
+            # Queued user prompts are injected at the next model boundary
+            # (after the previous tool batch, or after a finished answer) so
+            # they run inside this tool loop instead of waiting for a new turn.
+            if _drain_queued():
+                if tool_context and hasattr(tool_context, '_compact_if_needed'):
+                    try:
+                        tool_context._compact_if_needed()
+                    except Exception:
+                        pass
+                if _stopped():
+                    return None
             # Repair the tool-call history before every request so a previous
             # interruption can never cause an orphaned tool_calls error.
             validate_messages(messages)
@@ -867,6 +906,26 @@ class LLMClient:
                 continue
 
             consecutive_xml_errors = 0
+            # If a queued prompt arrived while this answer was streaming,
+            # finalize this answer and continue the same loop with it instead
+            # of returning and spawning a separate turn.
+            queued_batch = []
+            if drain_queue is not None and not _stopped():
+                try:
+                    queued_batch = _normalize_pending(drain_queue())
+                except Exception:
+                    queued_batch = []
+            if queued_batch:
+                messages.append({"role": "assistant", "content": content})
+                messages.extend(queued_batch)
+                _persist()
+                if tool_context and hasattr(tool_context, '_compact_if_needed'):
+                    try:
+                        if tool_context._compact_if_needed():
+                            self._safe_len = len(messages)
+                    except Exception:
+                        pass
+                continue
             return content
 
     @property

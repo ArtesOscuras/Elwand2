@@ -672,6 +672,7 @@ class App(tk.Tk):
         self._agent_stop_event = None
         self._llm_client = None
         self._prompt_queue = []
+        self._prompt_queue_lock = threading.Lock()
         self._llm_messages = []
         self._poc_reads = {}
         self._report_reads = {}
@@ -4735,51 +4736,108 @@ class App(tk.Tk):
 
     # ─── Prompt queue ────────────────────────────────────────
     #
-    # Prompts typed while a turn is running are queued (serial, one at a time)
-    # instead of rejected. Esc/stop aborts only the current turn; the queue
-    # survives and drains when the worker finishes. Each entry remembers the
-    # mode it was enqueued from, so it runs with that handler even if the user
-    # cycled modes meanwhile.
+    # Prompts typed while a turn is running are queued instead of rejected.
+    # The active tool-calling loop drains matching-mode entries at the next
+    # model boundary (after a tool batch or after a finished answer) and
+    # appends them as user messages, so they are handled inside the current
+    # loop instead of waiting for it to finish and start a new loop. Entries
+    # that cannot be injected (mode switch, stop, empty response) remain
+    # queued and _drain_prompt_queue starts them once the worker finishes.
 
     @staticmethod
     def _queue_preview(item, limit=120):
         text = " ".join(str(item.get("text", "")).split())
         return text if len(text) <= limit else text[:limit - 1] + "…"
 
+    def _queue_payload(self):
+        with self._prompt_queue_lock:
+            items = list(self._prompt_queue)
+        return {
+            "count": len(items),
+            "items": [self._queue_preview(i) for i in items],
+        }
+
+    def _clear_prompt_queue(self, publish=False):
+        with self._prompt_queue_lock:
+            count = len(self._prompt_queue)
+            self._prompt_queue.clear()
+        if publish:
+            self._remote_publish("queue", {"count": 0, "items": []})
+        return count
+
     def _queue_prompt(self, text, mode):
         if getattr(self, "_closing", False):
             return
-        self._prompt_queue.append({"text": text, "mode": mode})
-        self.console.info(f"Queued ({len(self._prompt_queue)} waiting).")
-        self._remote_publish("queue", {
-            "count": len(self._prompt_queue),
-            "items": [self._queue_preview(i) for i in self._prompt_queue]})
+        with self._prompt_queue_lock:
+            self._prompt_queue.append({"text": text, "mode": mode})
+            count = len(self._prompt_queue)
+        self.console.info(f"Queued ({count} waiting).")
+        self._remote_publish("queue", self._queue_payload())
+
+    def _take_queued_for_loop(self, mode):
+        """Drain matching queued prompts into the currently running loop."""
+        if getattr(self, "_closing", False):
+            return []
+        with self._prompt_queue_lock:
+            if not self._prompt_queue:
+                return []
+            drained = []
+            keep = []
+            for item in self._prompt_queue:
+                if item.get("mode", "agent") == mode:
+                    drained.append(item)
+                else:
+                    keep.append(item)
+            if not drained:
+                return []
+            self._prompt_queue[:] = keep
+        self._remote_publish("queue", self._queue_payload())
+        notes = self._turn_notes()
+        turn_id = getattr(self, "_remote_turn_id", None)
+        messages = []
+        for item in drained:
+            raw = str(item.get("text") or "")
+            if not raw.strip():
+                continue
+            content = raw + ("\n\n" + notes if notes else "")
+            messages.append({"role": "user", "content": content})
+            if turn_id:
+                self._remote_publish("user_message", {
+                    "turn_id": turn_id, "content": raw})
+            preview = self._queue_preview(item)
+            self._safe_after(
+                lambda p=preview, m=mode: self.console.info(
+                    f"Adding queued {m} prompt to running turn: {p}"))
+        return messages
 
     def _drain_prompt_queue(self):
         """Start the next queued prompt if no turn is running."""
         if getattr(self, "_closing", False):
             return
-        if getattr(self, "_llm_running", False) or not self._prompt_queue:
+        if getattr(self, "_llm_running", False):
             return
-        item = self._prompt_queue.pop(0)
-        self._remote_publish("queue", {
-            "count": len(self._prompt_queue),
-            "items": [self._queue_preview(i) for i in self._prompt_queue]})
+        with self._prompt_queue_lock:
+            if not self._prompt_queue:
+                return
+            item = self._prompt_queue.pop(0)
+            waiting = len(self._prompt_queue)
+        self._remote_publish("queue", self._queue_payload())
         mode = item.get("mode", "agent")
         self.console.info(
-            f"Running queued {mode} prompt "
-            f"({len(self._prompt_queue)} waiting).")
+            f"Running queued {mode} prompt ({waiting} waiting).")
         if mode == "consultor":
             self._consultor_ask(item["text"])
         else:
             self._agent_ask(item["text"])
 
     def _show_queue(self):
-        if not self._prompt_queue:
+        with self._prompt_queue_lock:
+            items = list(self._prompt_queue)
+        if not items:
             self.console.body("Queue is empty.")
             return
-        self.console.body(f"{len(self._prompt_queue)} queued prompt(s):")
-        for i, item in enumerate(self._prompt_queue, 1):
+        self.console.body(f"{len(items)} queued prompt(s):")
+        for i, item in enumerate(items, 1):
             self.console.body(
                 f"  {i}. [{item.get('mode', 'agent')}] {self._queue_preview(item)}")
 
@@ -4800,9 +4858,7 @@ class App(tk.Tk):
             # Not a queue subcommand: treat it as a normal prompt.
             return False
         if sub == "clear":
-            count = len(self._prompt_queue)
-            self._prompt_queue.clear()
-            self._remote_publish("queue", {"count": 0, "items": []})
+            count = self._clear_prompt_queue(publish=True)
             if count:
                 self.console.body(f"Queue cleared ({count} dropped).")
             else:
@@ -4817,13 +4873,15 @@ class App(tk.Tk):
             except ValueError:
                 self.console.error("Usage: queue drop <n>")
                 return True
-            if index < 1 or index > len(self._prompt_queue):
+            with self._prompt_queue_lock:
+                if index < 1 or index > len(self._prompt_queue):
+                    item = None
+                else:
+                    item = self._prompt_queue.pop(index - 1)
+            if item is None:
                 self.console.error(f"No queued prompt #{index}.")
                 return True
-            item = self._prompt_queue.pop(index - 1)
-            self._remote_publish("queue", {
-                "count": len(self._prompt_queue),
-                "items": [self._queue_preview(i) for i in self._prompt_queue]})
+            self._remote_publish("queue", self._queue_payload())
             self.console.body(f"Dropped #{index}: {self._queue_preview(item)}")
             return True
         self.console.error("Usage: queue | queue clear | queue drop <n>")
@@ -4855,7 +4913,7 @@ class App(tk.Tk):
             self.console._cmd_clear([])
             return
         if text.lower() == "reset":
-            self._prompt_queue.clear()
+            self._clear_prompt_queue(publish=True)
             self._llm_messages = []
             self._llm_request_id = None
             self._llm_session_id = None
@@ -5262,7 +5320,7 @@ class App(tk.Tk):
             self.console._cmd_clear([])
             return
         if text.lower() == "reset":
-            self._prompt_queue.clear()
+            self._clear_prompt_queue(publish=True)
             self._llm_messages = []
             self._llm_request_id = None
             self._llm_session_id = None
@@ -5459,9 +5517,7 @@ class App(tk.Tk):
             "session_id": session_id})
         self._remote_publish("user_message", {
             "turn_id": turn_id, "content": prompt})
-        self._remote_publish("queue", {
-            "count": len(self._prompt_queue),
-            "items": [self._queue_preview(i) for i in self._prompt_queue]})
+        self._remote_publish("queue", self._queue_payload())
         self._inject_context()
         notes = self._turn_notes()
         self._llm_messages.append({"role": "user",
@@ -5496,7 +5552,8 @@ class App(tk.Tk):
                     self._llm_messages, on_tool=_on_tool, tool_context=self,
                     on_text=_emit, on_tool_start=_on_tool_start,
                     on_warning=_on_warning,
-                    stop_event=stop, on_flush=_flush)
+                    stop_event=stop, on_flush=_flush,
+                    drain_queue=lambda: self._take_queued_for_loop("agent"))
                 _flush()
                 if stop is not None and stop.is_set():
                     self._remote_publish("turn_stopped", {"turn_id": turn_id})
@@ -5561,9 +5618,7 @@ class App(tk.Tk):
                         pass
                 self._save_session()
                 self._llm_running = False
-                self._remote_publish("queue", {
-                    "count": len(self._prompt_queue),
-                    "items": [self._queue_preview(i) for i in self._prompt_queue]})
+                self._remote_publish("queue", self._queue_payload())
                 self._remote_publish_status()
                 self._remote_turn_id = None
                 self._safe_after(self._drain_prompt_queue)
@@ -5585,9 +5640,7 @@ class App(tk.Tk):
             "session_id": session_id})
         self._remote_publish("user_message", {
             "turn_id": turn_id, "content": prompt})
-        self._remote_publish("queue", {
-            "count": len(self._prompt_queue),
-            "items": [self._queue_preview(i) for i in self._prompt_queue]})
+        self._remote_publish("queue", self._queue_payload())
         self._inject_context()
         notes = self._turn_notes()
         self._llm_messages.append({"role": "user",
@@ -5623,7 +5676,8 @@ class App(tk.Tk):
                     allowed_tools=CONSULTOR_TOOLS,
                     on_tool=_on_tool, on_tool_start=_on_tool_start,
                     on_text=_emit, on_warning=_on_warning,
-                    stop_event=stop, on_flush=_flush)
+                    stop_event=stop, on_flush=_flush,
+                    drain_queue=lambda: self._take_queued_for_loop("consultor"))
                 _flush()
                 if stop is not None and stop.is_set():
                     self._remote_publish("turn_stopped", {"turn_id": turn_id})
@@ -5668,9 +5722,7 @@ class App(tk.Tk):
                         pass
                 self._save_session()
                 self._llm_running = False
-                self._remote_publish("queue", {
-                    "count": len(self._prompt_queue),
-                    "items": [self._queue_preview(i) for i in self._prompt_queue]})
+                self._remote_publish("queue", self._queue_payload())
                 self._remote_publish_status()
                 self._remote_turn_id = None
                 self._safe_after(self._drain_prompt_queue)
@@ -7472,7 +7524,7 @@ class App(tk.Tk):
             self._restore_session_mode()
             return False
 
-        self._prompt_queue.clear()
+        self._clear_prompt_queue(publish=True)
         self._llm_messages = []
         self._poc_reads.clear()
         self._report_reads.clear()
@@ -7877,7 +7929,7 @@ class App(tk.Tk):
                 self._remote_server.stop()
             except Exception:
                 pass
-        self._prompt_queue.clear()
+        self._clear_prompt_queue()
         self._agent_mode = False
         self._consultor_mode = False
         if self._agent_stop_event:

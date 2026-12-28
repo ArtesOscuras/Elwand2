@@ -146,7 +146,7 @@ export function PromptBar({
 
   const send = () => {
     const text = value.trim();
-    if (!text || busy || compacting) return;
+    if (!text || compacting) return;
     setValue('');
     onSubmit(text);
   };
@@ -284,28 +284,42 @@ export function PromptBar({
           spellCheck={false}
           aria-label="Agent prompt"
         />
-        {busy ? (
-          <button
-            type="button"
-            className="prompt-bar__send prompt-bar__send--stop"
-            onClick={onStop}
-            title="Stop current turn"
-            aria-label="Stop current turn"
-          >
-            <CircleStop size={15} />
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="prompt-bar__send"
-            onClick={send}
-            disabled={!value.trim() || compacting}
-            title="Send"
-            aria-label="Send prompt"
-          >
-            <ArrowUp size={15} />
-          </button>
-        )}
+        <div className="prompt-bar__actions">
+          {busy && value.trim() ? (
+            <button
+              type="button"
+              className="prompt-bar__send"
+              onClick={send}
+              disabled={compacting}
+              title="Queue prompt"
+              aria-label="Queue prompt"
+            >
+              <ArrowUp size={15} />
+            </button>
+          ) : null}
+          {busy ? (
+            <button
+              type="button"
+              className="prompt-bar__send prompt-bar__send--stop"
+              onClick={onStop}
+              title="Stop current turn"
+              aria-label="Stop current turn"
+            >
+              <CircleStop size={15} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="prompt-bar__send"
+              onClick={send}
+              disabled={!value.trim() || compacting}
+              title="Send"
+              aria-label="Send prompt"
+            >
+              <ArrowUp size={15} />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

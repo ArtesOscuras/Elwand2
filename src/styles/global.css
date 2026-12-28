@@ -3022,6 +3022,12 @@ button.chip {
   color: var(--text-muted);
 }
 
+.prompt-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .prompt-bar__send:disabled {
   opacity: 0.4;
   cursor: default;

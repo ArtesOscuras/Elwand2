@@ -939,6 +939,7 @@ class Handler(BaseHTTPRequestHandler):
                 session_id,
                 str(body.get("text") or ""),
                 str(body.get("mode") or "agent"),
+                message_id=str(body.get("id") or "").strip() or None,
             )
             self._send_json(result, 202)
             return
