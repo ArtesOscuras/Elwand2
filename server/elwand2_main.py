@@ -105,7 +105,29 @@ def _find_browser() -> str | None:
     return None
 
 
-def _browser_args(browser: str, url: str, profile: Path) -> list[str]:
+def _stored_window_size(home: Path) -> tuple[int, int] | None:
+    try:
+        data = json.loads((home / "ui_preferences.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    try:
+        width = int(round(float(data.get("window_width"))))
+        height = int(round(float(data.get("window_height"))))
+    except (TypeError, ValueError):
+        return None
+    if not (400 <= width <= 10000 and 300 <= height <= 10000):
+        return None
+    return width, height
+
+
+def _browser_args(
+    browser: str,
+    url: str,
+    profile: Path,
+    window_size: tuple[int, int] | None = None,
+) -> list[str]:
     args = [
         browser,
         f"--app={url}",
@@ -113,6 +135,8 @@ def _browser_args(browser: str, url: str, profile: Path) -> list[str]:
         "--no-first-run",
         "--no-default-browser-check",
     ]
+    if window_size is not None:
+        args.append(f"--window-size={window_size[0]},{window_size[1]}")
     name = os.path.basename(browser).lower()
     if sys.platform.startswith("linux"):
         # Match StartupWMClass/elwand2.desktop so the taskbar/dock keeps the
@@ -142,12 +166,18 @@ def _wait_ready(port: int, token: str, process: subprocess.Popen) -> bool:
     return False
 
 
-def _open_browser(url: str, profile: Path, log_path: Path) -> subprocess.Popen | None:
+def _open_browser(
+    url: str,
+    profile: Path,
+    log_path: Path,
+    home: Path | None = None,
+) -> subprocess.Popen | None:
     browser = _find_browser()
     if browser:
         try:
+            window_size = _stored_window_size(home) if home is not None else None
             return subprocess.Popen(
-                _browser_args(browser, url, profile),
+                _browser_args(browser, url, profile, window_size=window_size),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
@@ -221,7 +251,9 @@ def _launch_existing(home: Path) -> bool:
     profile = home / "ui_profile"
     profile.mkdir(parents=True, exist_ok=True)
     url = f"http://127.0.0.1:{port}/?token={token}"
-    browser = _open_browser(url, profile, home / "logs" / "elwand2.log")
+    browser = _open_browser(
+        url, profile, home / "logs" / "elwand2.log", home=home
+    )
     if browser is not None:
         try:
             browser.wait(timeout=2)
@@ -358,7 +390,7 @@ def run_launcher() -> int:
                         "[launcher] native window failed "
                         f"({exc}); falling back to browser\n"
                     )
-        browser = _open_browser(url, profile, log_path)
+        browser = _open_browser(url, profile, log_path, home=home)
         if browser is not None:
             try:
                 browser.wait()

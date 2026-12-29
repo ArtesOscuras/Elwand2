@@ -25,6 +25,10 @@ import {
 } from './api/live';
 import { agentStatus } from './api/agent';
 import {
+  loadUiPreferences,
+  saveUiPreferences,
+} from './api/uiPreferences';
+import {
   loadProcesses,
   loadServices,
   toggleService,
@@ -303,6 +307,7 @@ export default function App() {
   );
   const [agentRunning, setAgentRunning] = useState(false);
   const [contextPct, setContextPct] = useState<number | null>(null);
+  const [uiPrefsHydrated, setUiPrefsHydrated] = useState(false);
   const [sessions, setSessions] = useState<SessionMeta[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
@@ -477,6 +482,127 @@ export default function App() {
       bundle.files[0];
     if (preferred) setSelectedFilePath(preferred.path);
   }, [bundle, selectedFilePath]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadUiPreferences()
+      .then((prefs) => {
+        if (cancelled) return;
+        if (prefs.scheme === 'light' || prefs.scheme === 'dark') {
+          setScheme(prefs.scheme);
+        }
+        if (typeof prefs.text_scale === 'number') {
+          setTextScale(clampTextScale(prefs.text_scale));
+        }
+        if (typeof prefs.inspector_open === 'boolean') {
+          setInspectorOpen(prefs.inspector_open);
+        }
+        if (typeof prefs.terminal_open === 'boolean') {
+          setTerminalOpen(prefs.terminal_open);
+        }
+        if (typeof prefs.inspector_width === 'number') {
+          setInspectorWidth(Math.min(560, Math.max(260, prefs.inspector_width)));
+        }
+        if (typeof prefs.terminal_height === 'number') {
+          const maxHeight = Math.max(130, Math.floor(window.innerHeight * 0.7));
+          setTerminalHeight(
+            Math.min(620, maxHeight, Math.max(130, prefs.terminal_height)),
+          );
+        }
+        if (Array.isArray(prefs.graph_hidden_status_codes)) {
+          setHiddenStatusCodes(
+            prefs.graph_hidden_status_codes.filter(
+              (code) => Number.isInteger(code) && code >= 100 && code <= 599,
+            ),
+          );
+        }
+        if (typeof prefs.graph_hidden_size_range === 'string') {
+          setHiddenSizeRange(prefs.graph_hidden_size_range);
+        }
+        setUiPrefsHydrated(true);
+      })
+      .catch(() => {
+        // Keep localStorage/default preferences if the API is unavailable.
+        if (!cancelled) setUiPrefsHydrated(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!uiPrefsHydrated) return;
+    const payload = {
+      scheme,
+      text_scale: textScale,
+      inspector_open: inspectorOpen,
+      terminal_open: terminalOpen,
+      inspector_width: inspectorWidth,
+      terminal_height: terminalHeight,
+      graph_hidden_status_codes: hiddenStatusCodes,
+      graph_hidden_size_range: hiddenSizeRange,
+    };
+    const timer = window.setTimeout(() => {
+      void saveUiPreferences(payload).catch(() => {});
+    }, 200);
+    const flush = () => {
+      void saveUiPreferences(payload, true).catch(() => {});
+    };
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pagehide', flush);
+    };
+  }, [
+    uiPrefsHydrated,
+    scheme,
+    textScale,
+    inspectorOpen,
+    terminalOpen,
+    inspectorWidth,
+    terminalHeight,
+    hiddenStatusCodes,
+    hiddenSizeRange,
+  ]);
+
+  useEffect(() => {
+    if (!uiPrefsHydrated) return;
+    let timer = 0;
+    let lastSaved = '';
+    const saveWindowSize = () => {
+      if (window.outerWidth < 400 || window.outerHeight < 300) return;
+      const width = Math.round(window.outerWidth);
+      const height = Math.round(window.outerHeight);
+      // Keep the last normal (unmaximized) size so the launcher restores it.
+      if (
+        width >= window.screen.availWidth &&
+        height >= Math.floor(window.screen.availHeight * 0.85)
+      ) {
+        return;
+      }
+      const key = `${width}x${height}`;
+      if (key === lastSaved) return;
+      lastSaved = key;
+      void saveUiPreferences(
+        { window_width: width, window_height: height },
+        true,
+      ).catch(() => {});
+    };
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(saveWindowSize, 300);
+    };
+    saveWindowSize();
+    window.addEventListener('resize', schedule);
+    window.addEventListener('pagehide', saveWindowSize);
+    window.addEventListener('beforeunload', saveWindowSize);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('pagehide', saveWindowSize);
+      window.removeEventListener('beforeunload', saveWindowSize);
+    };
+  }, [uiPrefsHydrated]);
 
   useEffect(() => {
     document.body.dataset.scheme = scheme;

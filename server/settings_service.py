@@ -8,8 +8,10 @@ compatible with the CLI/agent side.
 from __future__ import annotations
 
 import json
+import os
 import threading
 import urllib.request
+from pathlib import Path
 
 
 SAFETY_DEFAULTS = {
@@ -22,6 +24,18 @@ CONSOLE_DEFAULTS = {
     "console_markdown": True,
 }
 PREFERENCE_DEFAULTS = {**SAFETY_DEFAULTS, **CONSOLE_DEFAULTS}
+UI_PREFERENCE_KEYS = {
+    "scheme",
+    "text_scale",
+    "inspector_open",
+    "terminal_open",
+    "inspector_width",
+    "terminal_height",
+    "graph_hidden_status_codes",
+    "graph_hidden_size_range",
+    "window_width",
+    "window_height",
+}
 
 
 class SettingsService:
@@ -251,6 +265,106 @@ class SettingsService:
             app_settings.set(key, value)
             app_settings.save()
         return {"key": key, "value": value}
+
+    # ── UI preferences (shared across origins/ports) ────────────────────
+
+    def _ui_preferences_path(self) -> Path:
+        home = getattr(self.store, "home", None) if self.store is not None else None
+        if home is None:
+            home = (
+                os.environ.get("ELWAND_HOME")
+                or (Path.home() / ".local" / "share" / "elwand")
+            )
+        return Path(home) / "ui_preferences.json"
+
+    @staticmethod
+    def _valid_ui_preference(key: str, value):
+        if key == "scheme":
+            return value if value in ("light", "dark") else None
+        if key == "text_scale":
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                return None
+            if not (0.5 <= number <= 2.0):
+                return None
+            return round(number, 4)
+        if key in ("inspector_open", "terminal_open"):
+            return value if isinstance(value, bool) else None
+        if key in ("inspector_width", "terminal_height"):
+            try:
+                number = int(round(float(value)))
+            except (TypeError, ValueError):
+                return None
+            if key == "inspector_width" and not (160 <= number <= 1200):
+                return None
+            if key == "terminal_height" and not (80 <= number <= 1200):
+                return None
+            return number
+        if key in ("window_width", "window_height"):
+            try:
+                number = int(round(float(value)))
+            except (TypeError, ValueError):
+                return None
+            if key == "window_width" and not (400 <= number <= 10000):
+                return None
+            if key == "window_height" and not (300 <= number <= 10000):
+                return None
+            return number
+        if key == "graph_hidden_status_codes":
+            if not isinstance(value, list):
+                return None
+            codes = []
+            for item in value:
+                try:
+                    code = int(item)
+                except (TypeError, ValueError):
+                    continue
+                if 100 <= code <= 599 and code not in codes:
+                    codes.append(code)
+            return codes
+        if key == "graph_hidden_size_range":
+            return value if isinstance(value, str) else None
+        return None
+
+    def load_ui_preferences(self) -> dict:
+        with self._lock:
+            path = self._ui_preferences_path()
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return {}
+            if not isinstance(data, dict):
+                return {}
+            result = {}
+            for key in UI_PREFERENCE_KEYS:
+                if key not in data:
+                    continue
+                value = self._valid_ui_preference(key, data[key])
+                if value is not None:
+                    result[key] = value
+            return result
+
+    def save_ui_preferences(self, body: dict) -> dict:
+        if not isinstance(body, dict):
+            raise ValueError("Preferences object is required.")
+        with self._lock:
+            current = self.load_ui_preferences()
+            for key in UI_PREFERENCE_KEYS:
+                if key not in body:
+                    continue
+                value = self._valid_ui_preference(key, body[key])
+                if value is not None:
+                    current[key] = value
+            path = self._ui_preferences_path()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(path.suffix + ".tmp")
+            tmp.write_text(
+                json.dumps(current, indent=2, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            os.replace(tmp, path)
+            return current
 
     def save_provider(self, body):
         name = str(body.get("name") or "").strip()

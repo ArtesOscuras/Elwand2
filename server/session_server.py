@@ -356,6 +356,12 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/bundle/revision":
             self._send_json({"revision": self.store.revision(session_id)})
             return
+        if path == "/api/ui-preferences":
+            if self.settings is None:
+                self._error(503, "Settings service is not available.")
+                return
+            self._send_json(self.settings.load_ui_preferences())
+            return
         if path == "/api/settings":
             if self.settings is None:
                 self._error(503, "Settings service is not available.")
@@ -728,6 +734,12 @@ class Handler(BaseHTTPRequestHandler):
 
     # ── POST ────────────────────────────────────────────────────────────
     def _api_post(self, path: str, query: dict, body: dict) -> None:
+        if path == "/api/ui-preferences":
+            if self.settings is None:
+                self._error(503, "Settings service is not available.")
+                return
+            self._send_json(self.settings.save_ui_preferences(body))
+            return
         if path == "/api/skills":
             if self.settings is None:
                 self._error(503, "Settings service is not available.")
