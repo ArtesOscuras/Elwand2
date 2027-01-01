@@ -6,12 +6,14 @@ from __future__ import annotations
 import fcntl
 import json
 import os
+import runpy
 import secrets
 import shutil
 import signal
 import socket
 import subprocess
 import sys
+import tempfile  # noqa: F401 - needed by the bundled capture_cli.py helper
 import time
 import urllib.error
 import urllib.request
@@ -20,7 +22,7 @@ from pathlib import Path
 from runtime_paths import resource_root
 
 APP_NAME = "elwand2"
-APP_VERSION = "0.1.5"
+APP_VERSION = "0.1.6"
 
 BROWSER_CANDIDATES = (
     "google-chrome",
@@ -418,6 +420,11 @@ def run_launcher() -> int:
 
 
 def main() -> int:
+    if len(sys.argv) >= 3 and sys.argv[1] == "--capture-cli":
+        script = sys.argv[2]
+        sys.argv = [script, *sys.argv[3:]]
+        runpy.run_path(script, run_name="__main__")
+        return 0
     if len(sys.argv) > 1 and sys.argv[1] == "--serve":
         sys.argv = [sys.argv[0], *sys.argv[2:]]
         from session_server import main as serve_main

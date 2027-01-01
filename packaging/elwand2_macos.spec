@@ -23,7 +23,7 @@ from PyInstaller.utils.hooks import collect_submodules
 
 ROOT = Path(SPECPATH).resolve().parent
 APP_NAME = "elwand2"
-APP_VERSION = os.environ.get("ELWAND_VERSION", "0.1.5")
+APP_VERSION = os.environ.get("ELWAND_VERSION", "0.1.6")
 
 ENGINE = ROOT / "vendor" / "elwand"
 ENGINE_SRC = ENGINE / "src"

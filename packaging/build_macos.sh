@@ -18,7 +18,7 @@ set -euo pipefail
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$ROOT_DIR"
 
-VERSION="${ELWAND_VERSION:-0.1.5}"
+VERSION="${ELWAND_VERSION:-0.1.6}"
 ARCH="${ELWAND_MACOS_ARCH:-$(uname -m)}"
 APP_NAME="elwand2"
 VENV="$ROOT_DIR/.venv-build"

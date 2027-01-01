@@ -18,6 +18,9 @@ _SHIM = """#!/bin/sh
 # Fail-open: if the capture helper cannot run, execute the real tool directly.
 if [ -n "$ELWAND_REAL_{upper}" ] && [ -x "$ELWAND_REAL_{upper}" ] \
    && [ -x "$ELWAND_PY" ] && [ -f "$ELWAND_SHIM_PY" ]; then
+    if [ -n "$ELWAND_CAPTURE_FLAG" ]; then
+        exec "$ELWAND_PY" "$ELWAND_CAPTURE_FLAG" "$ELWAND_SHIM_PY" {kind} "$@"
+    fi
     exec "$ELWAND_PY" "$ELWAND_SHIM_PY" {kind} "$@"
 fi
 PATH="$ELWAND_ORIG_PATH" exec {kind} "$@"
@@ -479,6 +482,9 @@ def prepare_env(env):
         env["PYTHONPATH"] = py_dir + (os.pathsep + prev if prev else "")
         env["ELWAND_HTTP_SPOOL"] = surface.spool_path()
         env["ELWAND_PY"] = sys.executable
+        env["ELWAND_CAPTURE_FLAG"] = (
+            "--capture-cli" if getattr(sys, "frozen", False) else ""
+        )
         env["ELWAND_SHIM_PY"] = os.path.join(base, "capture_cli.py")
         env["ELWAND_ORIG_PATH"] = path
         env["ELWAND_REAL_CURL"] = _which("curl")
